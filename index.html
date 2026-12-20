@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hingoli District — SDG &amp; Indicator Fulfillment Portal (FY 2026–27)</title>
+  <title>Hingoli District — Common SDG, Indicator &amp; Expenditure Dashboard</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- SheetJS for Excel/CSV Import -->
+  <!-- SheetJS for Excel/CSV Template Generation & Import -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -35,1162 +35,1030 @@
   </script>
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #F4F6F9; color: #1E293B; }
-    .nav-tab { transition: all 0.15s ease; }
-    .nav-tab.active {
-      background-color: #1B365D;
-      color: #ffffff;
-      border-color: #1B365D;
-      box-shadow: 0 2px 6px rgba(27, 54, 93, 0.2);
-    }
-    .fw-card { transition: transform 0.16s ease, box-shadow 0.16s ease; }
-    .fw-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(27, 54, 93, 0.12); }
-    .sdg-tile { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .sdg-tile { transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease; }
     .sdg-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(27, 54, 93, 0.12); }
+    .sdg-tile.active-sdg { ring: 2px; border-color: #1B365D !important; box-shadow: 0 0 0 2px #1B365D; }
+    .view-btn.active { background-color: #1B365D; color: #ffffff; }
     .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
     .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
     .table-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; }
-      .card-shadow { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- Persistent Executive Top Bar -->
+  <!-- TOP EXECUTIVE HEADER BAR -->
   <header class="bg-gov-navy text-white shadow-md">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div class="flex items-start sm:items-center gap-3">
-        <a href="#/home" class="w-11 h-11 rounded-xl bg-white/15 border border-amber-300/40 flex items-center justify-center shrink-0 hover:bg-white/20 transition">
+        <div class="w-11 h-11 rounded-xl bg-white/15 border border-amber-300/40 flex items-center justify-center shrink-0">
           <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M12 3l8 6H4l8-6z"/>
           </svg>
-        </a>
+        </div>
         <div>
           <p class="text-[11px] font-semibold tracking-wider uppercase text-amber-300">Government of Maharashtra &bull; District Planning Committee (DPC)</p>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Hingoli District &mdash; SDG &amp; Indicator Fulfillment Portal (FY 2026&ndash;27)</h1>
-          <p class="text-xs text-blue-100/90">District Collector &amp; CEO (Zilla Parishad) Monitoring Console</p>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Hingoli District &mdash; Common SDG, Indicator &amp; Expenditure Dashboard</h1>
+          <p class="text-xs text-blue-100/90">FY 2025&ndash;26 to 2027&ndash;28 &nbsp;|&nbsp; NIF &middot; SIF &middot; ABP/ADP &middot; Viksit Maharashtra 2047</p>
         </div>
       </div>
 
-      <!-- Action Buttons -->
+      <!-- Header Actions -->
       <div class="flex flex-wrap items-center gap-2 no-print">
-        <span id="syncStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold rounded-full bg-white/10 border border-white/20 text-blue-100">
-          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="syncText">Local Mode (Auto-Saved)</span>
+        <span id="liveBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold rounded-full bg-white/10 border border-white/20 text-blue-100">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="recordCountBadge">0 Records</span>
         </span>
+        <button onclick="downloadStandardTemplate()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Download Template
+        </button>
         <button onclick="openUploadModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
           Upload Excel / CSV
         </button>
-        <button onclick="exportCurrentCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          Export CSV
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition">
+          Print
         </button>
-        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-          Print Report
-        </button>
-        <button onclick="resetAllData()" title="Reset to default values" class="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600/85 hover:bg-rose-700 text-white transition">
+        <button onclick="resetToSampleData()" title="Restore default sample dataset" class="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600/85 hover:bg-rose-700 text-white transition">
           Reset
         </button>
       </div>
     </div>
-
-    <!-- Multi-Page Hash-Routed Navbar -->
-    <nav class="bg-gov-dark border-t border-white/10 no-print">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap gap-1.5">
-        <a href="#/home" data-route="home" class="nav-tab px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-white/15 text-blue-100 hover:bg-white/10">
-          Index (Consolidated Home)
-        </a>
-        <a href="#/nif" data-route="nif" class="nav-tab px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-white/15 text-blue-100 hover:bg-white/10">
-          NIF &mdash; National Framework
-        </a>
-        <a href="#/sif" data-route="sif" class="nav-tab px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-white/15 text-blue-100 hover:bg-white/10">
-          SIF &mdash; State Framework
-        </a>
-        <a href="#/abp" data-route="abp" class="nav-tab px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-white/15 text-blue-100 hover:bg-white/10">
-          ABP / ADP &mdash; Aspirational Indicators
-        </a>
-        <a href="#/vm" data-route="vm" class="nav-tab px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-white/15 text-blue-100 hover:bg-white/10">
-          Viksit Maharashtra 2047
-        </a>
-      </div>
-    </nav>
   </header>
 
-  <!-- Data Integrity Note -->
-  <div class="bg-amber-50 border-b border-amber-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[11px] text-amber-900">
-      <span><strong>Data Governance Notice:</strong> Baseline, Target, Current Value, Allocation &amp; Expenditure fields are <strong>editable templates for Department Heads</strong> (starting at 0 / Pending Update where official MPR figures are not yet uploaded). Colors reflect mapping coverage &amp; reported status, not official achievement rankings.</span>
-      <span id="lastSavedLabel" class="font-semibold text-amber-800 whitespace-nowrap">Auto-saved locally</span>
+  <!-- GLOBAL STICKY FILTER BAR -->
+  <div class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-2 items-end">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Financial Year</label>
+          <select id="fFY" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-medium">
+            <option value="">All Years</option>
+            <option value="2025-26">2025-26</option>
+            <option value="2026-27">2026-27</option>
+            <option value="2027-28">2027-28</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Quarter</label>
+          <select id="fQuarter" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-medium">
+            <option value="">All Quarters</option>
+            <option value="Q1">Q1 (Apr-Jun)</option>
+            <option value="Q2">Q2 (Jul-Sep)</option>
+            <option value="Q3">Q3 (Oct-Dec)</option>
+            <option value="Q4">Q4 (Jan-Mar)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Month</label>
+          <select id="fMonth" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-medium">
+            <option value="">All Months</option>
+            <option>Apr</option><option>May</option><option>Jun</option>
+            <option>Jul</option><option>Aug</option><option>Sep</option>
+            <option>Oct</option><option>Nov</option><option>Dec</option>
+            <option>Jan</option><option>Feb</option><option>Mar</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Department</label>
+          <select id="fDept" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-medium">
+            <option value="">All Depts</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Primary SDG</label>
+          <select id="fSDG" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-medium">
+            <option value="">All SDGs</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Framework</label>
+          <select id="fFramework" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-medium">
+            <option value="">All Frameworks</option>
+            <option value="NIF">NIF</option>
+            <option value="SIF">SIF</option>
+            <option value="ABP">ABP</option>
+            <option value="VM@2047">VM@2047</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Search</label>
+          <input id="fSearch" type="text" placeholder="Scheme, Head, Code..." oninput="applyFilters()"
+            class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-gov-navy/30" />
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="resetFilters()" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+            Reset Filters
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Main Content Area -->
-  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 flex-1 space-y-5">
 
-    <!-- ================================================================ -->
-    <!-- PAGE 1: INDEX (CONSOLIDATED HOME) (#/home)                       -->
-    <!-- ================================================================ -->
-    <section id="page-home" class="space-y-6">
-      <!-- Consolidated KPI Row -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Unique Schemes</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-gov-navy" id="homeKpiSchemes">92</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">10 Sectors &bull; 31 Depts</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tracked Indicators</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-gov-steel" id="homeKpiIndicators">0</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">Across 4 Frameworks</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-emerald-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Avg Completion %</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-emerald-700" id="homeKpiAvgPct">0.0%</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">Consolidated Progress</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-blue-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-gov-steel">FY26-27 Allocation</p>
-          <p class="mt-1.5 text-xl font-extrabold text-gov-navy" id="homeKpiAlloc">&rupee;0 L</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">DPC General Plan</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-teal-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-teal-700">Total Expenditure</p>
-          <p class="mt-1.5 text-xl font-extrabold text-teal-700" id="homeKpiExp">&rupee;0 L</p>
-          <p class="text-[10px] text-slate-500 mt-0.5" id="homeKpiUtil">0.0% Utilized</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-rose-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Delayed / At Risk</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-rose-600" id="homeKpiDelayed">0</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">Needs Collector Review</p>
-        </div>
+    <!-- Notice Banner -->
+    <div class="bg-blue-50 border border-blue-200 rounded-xl px-4 py-2 text-[11px] text-gov-navy flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+      <span><strong>Accounting &amp; Attribution Rule:</strong> Budget Allocation and Expenditure totals are summed strictly by <strong>Primary SDG</strong> / record to prevent double-counting. Representative FY 2025&ndash;26 &amp; FY 2026&ndash;27 sample data is pre-loaded for demonstration; use <strong>Download Template</strong> + <strong>Upload Excel / CSV</strong> to load official MPR figures.</span>
+      <span id="lastSavedLabel" class="font-semibold text-gov-steel whitespace-nowrap">Sample data loaded</span>
+    </div>
+
+    <!-- EXECUTIVE KPI ROW (5 CARDS) -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Budget Allocation</p>
+        <p id="kpiAlloc" class="mt-1.5 text-2xl font-extrabold text-gov-navy">&rupee;0 L</p>
+        <p class="text-[10px] text-slate-500 mt-0.5">Attributed to Primary SDG</p>
       </div>
-
-      <!-- 4 Framework Quick-Access Cards -->
-      <div>
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm font-extrabold uppercase tracking-wider text-gov-navy">Indicator Framework Modules (Click to Open Dedicated Tracker)</h2>
-        </div>
-        <div id="homeFrameworkCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      <div class="bg-white rounded-xl p-4 border border-emerald-200 shadow-sm">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Cumulative Expenditure</p>
+        <p id="kpiExp" class="mt-1.5 text-2xl font-extrabold text-emerald-700">&rupee;0 L</p>
+        <p id="kpiBurnRate" class="text-[10px] font-semibold text-emerald-600 mt-0.5">0.0% Burn Rate</p>
       </div>
-
-      <!-- Consolidation Charts -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 card-shadow">
-          <h2 class="text-base font-bold text-gov-navy">Framework Comparison: Coverage vs. Completion %</h2>
-          <p class="text-xs text-slate-500 mb-4">Side-by-side comparison of mapped scheme coverage and reported indicator completion across all 4 frameworks</p>
-          <div class="h-64 relative">
-            <canvas id="homeFrameworkCompareChart"></canvas>
-          </div>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 card-shadow">
-          <h2 class="text-base font-bold text-gov-navy">SDG-wise Indicator Status (All 4 Frameworks Combined)</h2>
-          <p class="text-xs text-slate-500 mb-4">Stacked count of tracked indicators across SDG 1&ndash;17 by current status</p>
-          <div class="h-64 relative">
-            <canvas id="homeSdgStackedChart"></canvas>
-          </div>
-        </div>
+      <div class="bg-white rounded-xl p-4 border border-blue-200 shadow-sm">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-gov-steel">Avg Indicator Achievement</p>
+        <p id="kpiAvgAch" class="mt-1.5 text-2xl font-extrabold text-gov-steel">0.0%</p>
+        <p class="text-[10px] text-slate-500 mt-0.5">Across filtered records</p>
       </div>
-
-      <!-- 17-SDG Traffic-Light Coverage Grid -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 card-shadow">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-bold text-gov-navy">17-SDG Traffic-Light Coverage Grid</h2>
-            <p class="text-xs text-slate-500">Click any SDG tile to inspect its NIF indicators filtered to that goal. 🟢 Direct Scheme Support (16) &bull; 🟡 Indirect/Enabling Only (1)</p>
-          </div>
-        </div>
-        <div id="homeSdgGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Active Schemes / Heads</p>
+        <p id="kpiActive" class="mt-1.5 text-2xl font-extrabold text-gov-navy">0</p>
+        <p id="kpiHeadsSub" class="text-[10px] text-slate-500 mt-0.5">0 Unique Exp. Heads</p>
       </div>
-
-      <!-- Consolidated Activity Feed -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden card-shadow">
-        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-gov-navy">Consolidated Activity Feed &amp; Audit Log</h2>
-            <p class="text-xs text-slate-500">Real-time record of updates across NIF, SIF, ABP/ADP, Viksit Maharashtra 2047, and Excel/CSV imports</p>
-          </div>
-          <span id="homeActivityBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">0 updates</span>
-        </div>
-        <div id="homeActivityList" class="divide-y divide-slate-200 max-h-80 overflow-y-auto"></div>
+      <div class="bg-white rounded-xl p-4 border border-rose-200 shadow-sm col-span-2 sm:col-span-1">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Delayed / At Risk Items</p>
+        <p id="kpiDelayed" class="mt-1.5 text-2xl font-extrabold text-rose-600">0</p>
+        <p class="text-[10px] text-rose-500 mt-0.5">Needs Collector Review</p>
       </div>
     </section>
 
-    <!-- ================================================================ -->
-    <!-- SHARED DEDICATED FRAMEWORK PAGE (#/nif, #/sif, #/abp, #/vm)      -->
-    <!-- ================================================================ -->
-    <section id="page-framework" class="hidden space-y-5">
-      <!-- Framework Banner -->
-      <div id="fwBanner" class="rounded-2xl bg-gov-navy text-white p-5 shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <!-- 2x2 INTERACTIVE VISUALIZATIONS GRID -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Chart 1: Month-on-Month Expenditure vs Target -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="mb-2">
+          <h2 class="text-sm font-bold text-gov-navy">Month-on-Month Expenditure vs. Monthly Target</h2>
+          <p class="text-[11px] text-slate-500">Monthly spending (bars, ₹ Lakh) vs. linear target pace (line) across Apr&ndash;Mar</p>
+        </div>
+        <div class="h-60 relative">
+          <canvas id="chartMoM"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Year-on-Year Indicator Progress -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="mb-2">
+          <h2 class="text-sm font-bold text-gov-navy">Year-on-Year Indicator Progress</h2>
+          <p class="text-[11px] text-slate-500">Average achievement % and total expenditure comparison across Financial Years</p>
+        </div>
+        <div class="h-60 relative">
+          <canvas id="chartYoY"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 3: Budget vs Expenditure by SDG -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="mb-2">
+          <h2 class="text-sm font-bold text-gov-navy">Budget Allocation vs. Expenditure by Primary SDG</h2>
+          <p class="text-[11px] text-slate-500">₹ Lakh — strictly attributed to Primary SDG (no double-counting)</p>
+        </div>
+        <div class="h-64 relative">
+          <canvas id="chartSdgBudget"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 4: Indicator Framework Completion Comparison -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div class="mb-2">
+          <h2 class="text-sm font-bold text-gov-navy">Indicator Framework Completion Comparison</h2>
+          <p class="text-[11px] text-slate-500">Average reported achievement % across NIF, SIF, ABP, and Viksit Maharashtra 2047</p>
+        </div>
+        <div class="h-64 relative">
+          <canvas id="chartFramework"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17-SDG TRAFFIC-LIGHT COVERAGE GRID -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
         <div>
-          <a href="#/home" class="inline-flex items-center gap-1 text-xs font-semibold text-amber-300 hover:text-amber-200 mb-1.5 no-print">
-            &larr; Back to Consolidated Index
-          </a>
-          <h2 id="fwTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight">Framework Title</h2>
-          <p id="fwSubtitle" class="text-xs sm:text-sm text-blue-100/90 mt-0.5">Framework description</p>
+          <h2 class="text-sm font-bold text-gov-navy">17-SDG Traffic-Light Coverage Grid</h2>
+          <p class="text-[11px] text-slate-500">Click any SDG tile to filter the entire dashboard. <span class="text-emerald-600 font-semibold">● &ge;70% On Track</span> &middot; <span class="text-amber-600 font-semibold">● 40–69% Moderate</span> &middot; <span class="text-rose-600 font-semibold">● &lt;40% Needs Focus</span> &middot; <span class="text-slate-400 font-semibold">● No Data</span></p>
         </div>
-        <div class="flex flex-wrap gap-2 no-print">
-          <button onclick="openUploadModal(currentRoute)" class="px-3 py-2 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 transition">
-            Upload Excel for this Framework
-          </button>
-          <button onclick="exportCurrentCSV()" class="px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition">
-            Export Framework CSV
-          </button>
+        <button onclick="selectSdgTile('')" class="text-xs font-semibold text-gov-steel hover:underline no-print">Show All SDGs</button>
+      </div>
+      <div id="sdgGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5"></div>
+    </section>
+
+    <!-- DATA TABLE WITH SCHEME / EXPENDITURE HEAD TOGGLE -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <!-- View Toggle -->
+          <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 no-print">
+            <button id="btnSchemeView" onclick="setViewMode('scheme')" class="view-btn active px-3 py-1.5 text-xs font-semibold rounded-md transition">
+              Scheme View
+            </button>
+            <button id="btnHeadView" onclick="setViewMode('head')" class="view-btn px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-gov-navy transition">
+              Expenditure Head View
+            </button>
+          </div>
+          <span class="text-xs text-slate-500">Showing <strong id="tableRowCount" class="text-gov-navy">0</strong> rows</span>
         </div>
+        <button onclick="exportFilteredCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition no-print">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          Export Filtered CSV
+        </button>
       </div>
 
-      <!-- Framework-Specific KPIs -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Indicators</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-gov-navy" id="fwKpiTotal">0</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-emerald-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Completed</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-emerald-700" id="fwKpiCompleted">0</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-green-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-green-700">On Track</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-green-700" id="fwKpiOnTrack">0</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-rose-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Delayed / At Risk</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-rose-600" id="fwKpiDelayed">0</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-amber-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pending Update</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-amber-600" id="fwKpiPending">0</p>
-        </div>
-        <div class="bg-white rounded-xl p-4 border border-blue-200 shadow-sm card-shadow">
-          <p class="text-[10px] font-bold uppercase tracking-wider text-gov-steel">Overall Completion</p>
-          <p class="mt-1.5 text-2xl font-extrabold text-gov-navy" id="fwKpiPct">0.0%</p>
-        </div>
-      </div>
-
-      <!-- Framework Charts -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 card-shadow flex flex-col">
-          <h3 class="text-sm font-bold text-gov-navy">Completion Status Breakdown</h3>
-          <div class="h-56 relative mt-2 flex-1">
-            <canvas id="fwStatusDoughnut"></canvas>
-          </div>
-        </div>
-        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 shadow-sm p-4 card-shadow">
-          <h3 class="text-sm font-bold text-gov-navy">Average Completion % by SDG</h3>
-          <div class="h-56 relative mt-2">
-            <canvas id="fwSdgBar"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- Filters & Search -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 no-print">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-          <div class="lg:col-span-2">
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Search Code / Indicator / Scheme</label>
-            <input id="fwSearch" type="text" placeholder="e.g. 3.1.1, Maternal, JJM, Irrigation..." oninput="renderFrameworkTable()"
-              class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gov-navy/30" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Primary SDG</label>
-            <select id="fwFilterSdg" onchange="renderFrameworkTable()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"></select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Department</label>
-            <select id="fwFilterDept" onchange="renderFrameworkTable()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white"></select>
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Status</label>
-            <select id="fwFilterStatus" onchange="renderFrameworkTable()" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm bg-white">
-              <option value="">All Statuses</option>
-              <option value="Completed">Completed</option>
-              <option value="On Track">On Track</option>
-              <option value="Delayed / At Risk">Delayed / At Risk</option>
-              <option value="Not Started">Not Started</option>
-              <option value="Pending Update">Pending Update</option>
-            </select>
-          </div>
-        </div>
-        <div class="mt-2.5 flex items-center justify-between text-xs text-slate-500">
-          <span>Showing <strong id="fwFilteredCount" class="text-gov-navy">0</strong> indicators</span>
-          <button onclick="clearFwFilters()" class="text-gov-steel font-semibold hover:underline">Clear Filters</button>
-        </div>
-      </div>
-
-      <!-- Interactive Indicator Completion Table -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden card-shadow">
-        <div class="overflow-x-auto table-scroll max-h-[600px]">
-          <table class="min-w-[1250px] w-full text-left border-collapse text-xs">
-            <thead class="bg-gov-navy text-white sticky top-0 z-10">
-              <tr>
-                <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Code</th>
-                <th class="py-2.5 px-3 font-semibold w-72">Indicator Title</th>
-                <th class="py-2.5 px-3 font-semibold whitespace-nowrap">SDG</th>
-                <th class="py-2.5 px-3 font-semibold w-56">Linked Dept &amp; Scheme</th>
-                <th class="py-2.5 px-3 font-semibold">Baseline</th>
-                <th class="py-2.5 px-3 font-semibold">Target (26&ndash;27)</th>
-                <th class="py-2.5 px-3 font-semibold">Current</th>
-                <th class="py-2.5 px-3 font-semibold w-36">Achievement %</th>
-                <th class="py-2.5 px-3 font-semibold">Status</th>
-                <th class="py-2.5 px-3 font-semibold">Nodal Officer</th>
-                <th class="py-2.5 px-3 font-semibold text-center no-print">Action</th>
-              </tr>
-            </thead>
-            <tbody id="fwTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
-          </table>
-        </div>
+      <div class="overflow-x-auto table-scroll max-h-[540px]">
+        <table class="min-w-[1180px] w-full text-left border-collapse text-xs">
+          <thead id="tableHead" class="bg-gov-navy text-white sticky top-0 z-10"></thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
       </div>
     </section>
 
   </main>
 
-  <!-- Log Indicator Update Modal -->
-  <div id="indicatorModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+  <!-- EDIT / LOG UPDATE MODAL -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
-      <div class="bg-gov-navy text-white px-5 py-4 flex items-start justify-between gap-3">
+      <div class="bg-gov-navy text-white px-5 py-3.5 flex items-start justify-between gap-3">
         <div>
-          <p id="indModalMeta" class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">FRAMEWORK &bull; CODE</p>
-          <h3 id="indModalTitle" class="text-sm sm:text-base font-bold leading-snug mt-0.5">Indicator Title</h3>
+          <p id="editModalMeta" class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">FY • MONTH • DEPT</p>
+          <h3 id="editModalTitle" class="text-sm sm:text-base font-bold leading-snug mt-0.5">Scheme Name</h3>
         </div>
-        <button onclick="closeIndicatorModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
+        <button onclick="closeEditModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
       </div>
-      <form onsubmit="submitIndicatorUpdate(event)" class="p-5 space-y-3.5 text-xs">
-        <input type="hidden" id="indModalFw" />
-        <input type="hidden" id="indModalId" />
-        <div class="grid grid-cols-3 gap-3">
+      <form onsubmit="saveEditModal(event)" class="p-5 space-y-3.5 text-xs">
+        <input type="hidden" id="editId" />
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Baseline</label>
-            <input id="indModalBaseline" type="text" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+            <label class="block font-semibold text-slate-700 mb-1">Allocation (₹ Lakh)</label>
+            <input id="editAlloc" type="number" min="0" step="0.01" required class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Target (2026&ndash;27)</label>
-            <input id="indModalTarget" type="text" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
-          </div>
-          <div>
-            <label class="block font-semibold text-emerald-700 mb-1">Current Value</label>
-            <input id="indModalCurrent" type="text" class="w-full rounded-lg border border-emerald-300 bg-emerald-50/40 px-2.5 py-2" />
+            <label class="block font-semibold text-emerald-700 mb-1">Expenditure (₹ Lakh)</label>
+            <input id="editExp" type="number" min="0" step="0.01" required class="w-full rounded-lg border border-emerald-300 bg-emerald-50/40 px-2.5 py-2" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Achievement % (0&ndash;100)</label>
-            <input id="indModalAch" type="number" min="0" max="100" step="0.1" required class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+            <input id="editAch" type="number" min="0" max="100" step="0.1" required class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Status</label>
-            <select id="indModalStatus" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white">
-              <option value="Pending Update">Pending Update</option>
-              <option value="Not Started">Not Started</option>
-              <option value="On Track">On Track</option>
-              <option value="Delayed / At Risk">Delayed / At Risk</option>
-              <option value="Completed">Completed</option>
+            <select id="editStatus" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white">
+              <option>Completed</option>
+              <option>On Track</option>
+              <option>Pending Update</option>
+              <option>Not Started</option>
+              <option>Delayed / At Risk</option>
             </select>
           </div>
         </div>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Nodal Officer Name</label>
-          <input id="indModalOfficer" type="text" placeholder="e.g. Dr. R. S. Kulkarni / DHO" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+          <input id="editOfficer" type="text" placeholder="e.g. Shri A. K. Deshmukh" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Remarks / Bottlenecks / Action Needed</label>
-          <textarea id="indModalRemarks" rows="2" placeholder="Record progress, field verification note, or bottleneck..." class="w-full rounded-lg border border-slate-300 px-2.5 py-2"></textarea>
+          <label class="block font-semibold text-slate-700 mb-1">Bottleneck / Action Notes</label>
+          <textarea id="editNotes" rows="2" placeholder="Record remarks, field status, or required intervention..." class="w-full rounded-lg border border-slate-300 px-2.5 py-2"></textarea>
         </div>
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-          <button type="button" onclick="closeIndicatorModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">Cancel</button>
           <button type="submit" class="px-4 py-2 rounded-lg bg-gov-navy text-white font-semibold hover:bg-gov-dark shadow-sm">Save Update</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Excel / CSV Upload Modal -->
+  <!-- STANDARDIZED EXCEL / CSV UPLOAD MODAL WITH PRE-IMPORT VALIDATION -->
   <div id="uploadModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full overflow-hidden max-h-[92vh] flex flex-col">
       <div class="bg-gov-navy text-white px-5 py-4 flex items-start justify-between gap-3">
         <div>
-          <p class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">SheetJS Batch Importer</p>
-          <h3 class="text-base font-bold leading-snug">Upload Excel / CSV to Update Portal Data</h3>
+          <p class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Standardized SheetJS Importer &amp; Validator</p>
+          <h3 class="text-base font-bold">Upload Monthly / Yearly Excel or CSV Report</h3>
         </div>
         <button onclick="closeUploadModal()" class="text-white/80 hover:text-white text-xl leading-none">&times;</button>
       </div>
+
       <div class="p-5 space-y-4 text-xs overflow-y-auto flex-1">
-        <!-- Target Selector -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Target Dataset to Update</label>
-            <select id="uploadTarget" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white font-medium">
-              <option value="nif">NIF — National Indicator Framework</option>
-              <option value="sif">SIF — State Indicator Framework</option>
-              <option value="abp">ABP / ADP — Aspirational Indicators</option>
-              <option value="vm">Viksit Maharashtra 2047</option>
-              <option value="schemes">Consolidated Schemes (Budget/Allocation)</option>
-            </select>
+        <!-- Download Template Callout -->
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="text-amber-900">
+            <p class="font-bold">Always use the official template to avoid data entry errors.</p>
+            <p class="text-[11px]">Includes exact headers, sample rows, and an <code>Instructions_&amp;_Codes</code> sheet.</p>
           </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Import Mode</label>
-            <select id="uploadMode" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 bg-white font-medium">
-              <option value="merge">Merge / Update existing by Code or Name</option>
-              <option value="replace">Replace target dataset completely</option>
-            </select>
-          </div>
+          <button onclick="downloadStandardTemplate()" class="px-3 py-1.5 rounded-lg bg-gov-navy text-white font-semibold whitespace-nowrap hover:bg-gov-dark transition">
+            Download Blank Template
+          </button>
+        </div>
+
+        <!-- Import Mode Radio Options -->
+        <div class="flex flex-wrap items-center gap-4 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">
+          <span class="font-bold text-slate-700">Import Mode:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+            <input type="radio" name="importMode" value="merge" checked class="accent-gov-navy" />
+            Merge / Update existing (by FY + Month + Scheme + Indicator)
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium">
+            <input type="radio" name="importMode" value="replace" class="accent-gov-navy" />
+            Replace All Data
+          </label>
         </div>
 
         <!-- Drag & Drop Zone -->
         <div id="dropZone"
-          onclick="document.getElementById('excelFileInput').click()"
+          onclick="document.getElementById('uploadFileInput').click()"
           ondragover="event.preventDefault(); this.classList.add('border-gov-navy','bg-blue-50/60')"
           ondragleave="this.classList.remove('border-gov-navy','bg-blue-50/60')"
-          ondrop="handleDrop(event)"
+          ondrop="handleUploadDrop(event)"
           class="border-2 border-dashed border-slate-300 hover:border-gov-navy bg-slate-50 rounded-xl p-6 text-center cursor-pointer transition">
-          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileSelect(event)" />
+          <input id="uploadFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleUploadSelect(event)" />
           <svg class="w-9 h-9 mx-auto text-gov-steel mb-2" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
           </svg>
-          <p class="font-bold text-slate-700 text-sm">Drag &amp; drop Excel or CSV file here, or <span class="text-gov-steel underline">browse</span></p>
-          <p class="text-[11px] text-slate-500 mt-1">Auto-maps Code, Indicator Title, SDG, Department, Scheme, Baseline, Target, Current Value, Achievement %, Status, Allocation, Expenditure &amp; Nodal Officer</p>
+          <p class="font-bold text-slate-700 text-sm">Drag &amp; drop your filled Excel (.xlsx/.xls) or CSV file here, or <span class="text-gov-steel underline">browse</span></p>
+          <p class="text-[11px] text-slate-500 mt-1">Validates required fields, SDG 1&ndash;17, Framework (NIF/SIF/ABP/VM@2047), non-negative ₹ values, and Achievement % (0&ndash;100).</p>
         </div>
 
-        <div id="uploadPreviewWrap" class="hidden space-y-2">
-          <div id="uploadPreviewSummary" class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-lg px-3 py-2 font-semibold"></div>
-          <div class="border border-slate-200 rounded-lg overflow-x-auto max-h-48">
+        <!-- Validation Summary & Preview -->
+        <div id="validationSection" class="hidden space-y-2.5">
+          <div id="validationSummary" class="flex flex-wrap items-center gap-2"></div>
+          <div class="border border-slate-200 rounded-lg overflow-x-auto max-h-56">
             <table class="w-full text-left border-collapse text-[11px]">
               <thead class="bg-slate-100 text-slate-700 sticky top-0">
                 <tr>
-                  <th class="py-1.5 px-2">Code</th>
-                  <th class="py-1.5 px-2">Title / Scheme</th>
+                  <th class="py-1.5 px-2">Row</th>
+                  <th class="py-1.5 px-2">Validation</th>
+                  <th class="py-1.5 px-2">FY / Month</th>
+                  <th class="py-1.5 px-2">Scheme Name</th>
                   <th class="py-1.5 px-2">SDG</th>
-                  <th class="py-1.5 px-2">Status</th>
+                  <th class="py-1.5 px-2">Framework</th>
+                  <th class="py-1.5 px-2 text-right">Alloc / Exp</th>
                   <th class="py-1.5 px-2 text-right">Ach. %</th>
                 </tr>
               </thead>
-              <tbody id="uploadPreviewBody" class="divide-y divide-slate-200 bg-white"></tbody>
+              <tbody id="validationPreviewBody" class="divide-y divide-slate-200 bg-white"></tbody>
             </table>
           </div>
         </div>
-        <div id="uploadErrorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-lg px-3 py-2 font-medium"></div>
+        <div id="uploadErrBox" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-lg px-3 py-2 font-medium"></div>
       </div>
+
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
         <button onclick="closeUploadModal()" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold text-xs">Cancel</button>
         <button id="confirmImportBtn" onclick="confirmImport()" disabled class="px-4 py-2 rounded-lg bg-gov-navy text-white font-semibold text-xs disabled:opacity-40 disabled:cursor-not-allowed">
-          Confirm &amp; Update Dashboard
+          Confirm Import (Valid Rows)
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
+  <!-- TOAST -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-gov-navy text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-lg border border-white/15"></div>
 
   <footer class="bg-white border-t border-slate-200 mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-      <span>Hingoli District Administration &bull; SDG &amp; DPC Indicator Fulfillment Portal (FY 2026&ndash;27)</span>
-      <span>Sources: MoSPI NIF 2026, DES Maharashtra SIF, ABP/ADP (70 Indicators), Viksit Maharashtra 2047, Hingoli DAP MPR</span>
+      <span>Hingoli District Administration &bull; Common SDG, Indicator &amp; Expenditure Dashboard</span>
+      <span>NIF (MoSPI 2026) &middot; SIF (DES Maharashtra) &middot; ABP/ADP (70 Indicators) &middot; Viksit Maharashtra 2047</span>
     </div>
   </footer>
 
   <script>
     // =========================================================================
-    // 1. MASTER METADATA & CONSTANTS
+    // 1. CONSTANTS, METADATA & SAMPLE DATA
     // =========================================================================
-    const STORAGE_KEY = 'hingoli_sdg_portal_multipage_v1';
+    const STORAGE_KEY = 'hingoli_common_sdg_dashboard_v1';
+    const MONTHS = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+    const MONTH_TO_Q = { Apr:'Q1', May:'Q1', Jun:'Q1', Jul:'Q2', Aug:'Q2', Sep:'Q2', Oct:'Q3', Nov:'Q3', Dec:'Q3', Jan:'Q4', Feb:'Q4', Mar:'Q4' };
+    const VALID_FRAMEWORKS = ['NIF', 'SIF', 'ABP', 'VM@2047'];
 
     const SDG_META = {
-      1:  { name: 'No Poverty', short: 'No Poverty', color: '#E5243B', support: 'Direct' },
-      2:  { name: 'Zero Hunger', short: 'Zero Hunger', color: '#DDA63A', support: 'Direct' },
-      3:  { name: 'Good Health & Well-Being', short: 'Good Health', color: '#4C9F38', support: 'Direct' },
-      4:  { name: 'Quality Education', short: 'Quality Educ.', color: '#C5192D', support: 'Direct' },
-      5:  { name: 'Gender Equality', short: 'Gender Eq.', color: '#FF3A21', support: 'Direct' },
-      6:  { name: 'Clean Water & Sanitation', short: 'Water & Sanit.', color: '#26BDE2', support: 'Direct' },
-      7:  { name: 'Affordable & Clean Energy', short: 'Clean Energy', color: '#FCC30B', support: 'Direct' },
-      8:  { name: 'Decent Work & Economic Growth', short: 'Decent Work', color: '#A21942', support: 'Direct' },
-      9:  { name: 'Industry, Innovation & Infra.', short: 'Industry/Infra', color: '#FD6925', support: 'Direct' },
-      10: { name: 'Reduced Inequalities', short: 'Reduced Ineq.', color: '#DD1367', support: 'Direct' },
-      11: { name: 'Sustainable Cities & Communities', short: 'Sust. Cities', color: '#FD9D24', support: 'Direct' },
-      12: { name: 'Responsible Consumption & Prod.', short: 'Resp. Consump.', color: '#BF8B2E', support: 'Direct' },
-      13: { name: 'Climate Action', short: 'Climate Action', color: '#3F7E44', support: 'Direct' },
-      14: { name: 'Life Below Water', short: 'Life Below Water', color: '#0A97D9', support: 'Direct' },
-      15: { name: 'Life on Land', short: 'Life on Land', color: '#56C02B', support: 'Direct' },
-      16: { name: 'Peace, Justice & Strong Inst.', short: 'Peace & Justice', color: '#00689D', support: 'Direct' },
-      17: { name: 'Partnerships for the Goals', short: 'Partnerships', color: '#19486A', support: 'Enabling' }
+      1:  { name: 'No Poverty', color: '#E5243B' },
+      2:  { name: 'Zero Hunger', color: '#DDA63A' },
+      3:  { name: 'Good Health & Well-Being', color: '#4C9F38' },
+      4:  { name: 'Quality Education', color: '#C5192D' },
+      5:  { name: 'Gender Equality', color: '#FF3A21' },
+      6:  { name: 'Clean Water & Sanitation', color: '#26BDE2' },
+      7:  { name: 'Affordable & Clean Energy', color: '#FCC30B' },
+      8:  { name: 'Decent Work & Economic Growth', color: '#A21942' },
+      9:  { name: 'Industry, Innovation & Infra.', color: '#FD6925' },
+      10: { name: 'Reduced Inequalities', color: '#DD1367' },
+      11: { name: 'Sustainable Cities & Comm.', color: '#FD9D24' },
+      12: { name: 'Responsible Consumption', color: '#BF8B2E' },
+      13: { name: 'Climate Action', color: '#3F7E44' },
+      14: { name: 'Life Below Water', color: '#0A97D9' },
+      15: { name: 'Life on Land', color: '#56C02B' },
+      16: { name: 'Peace, Justice & Strong Inst.', color: '#00689D' },
+      17: { name: 'Partnerships for the Goals', color: '#19486A' }
     };
 
-    const FW_META = {
-      nif: {
-        key: 'nif',
-        short: 'NIF',
-        title: 'National Indicator Framework (NIF — MoSPI 2026)',
-        subtitle: 'MoSPI National SDG Indicators linked to Hingoli DPC General Plan FY 2026–27 schemes.',
-        coverageLabel: '83 / 92 schemes (90.2%)',
-        coveragePct: 90.2,
-        accent: '#1B365D',
-        badgeClass: 'bg-blue-100 text-blue-900'
-      },
-      sif: {
-        key: 'sif',
-        short: 'SIF',
-        title: 'State Indicator Framework (SIF — DES Maharashtra)',
-        subtitle: 'Maharashtra State Indicator Framework (237 indicators) mapped to Hingoli district departments.',
-        coverageLabel: '77 / 92 schemes (83.7%)',
-        coveragePct: 83.7,
-        accent: '#4338CA',
-        badgeClass: 'bg-indigo-100 text-indigo-900'
-      },
-      abp: {
-        key: 'abp',
-        short: 'ABP / ADP',
-        title: 'Aspirational Blocks / Taluka Programme (ABP — 70 Indicators)',
-        subtitle: 'High-priority block-level outcome indicators across Health, Nutrition, Education, Agriculture & Basic Infra.',
-        coverageLabel: '24 / 92 schemes (26.1%)',
-        coveragePct: 26.1,
-        accent: '#D97706',
-        badgeClass: 'bg-amber-100 text-amber-900'
-      },
-      vm: {
-        key: 'vm',
-        short: 'VM@2047',
-        title: 'Viksit Maharashtra 2047 Vision Metrics',
-        subtitle: 'Long-term state vision milestones across Growth-driven, Sustainable, Inclusive & Good Governance pillars.',
-        coverageLabel: '71 / 92 schemes (77.2%)',
-        coveragePct: 77.2,
-        accent: '#0F766E',
-        badgeClass: 'bg-teal-100 text-teal-900'
-      }
-    };
+    function getSampleRecords() {
+      return [
+        // FY 2025-26 Baseline Comparison Records
+        { id: 1, fy: '2025-26', quarter: 'Q4', month: 'Mar', dept: 'Agriculture & Allied', headCode: '2401-001', expHead: 'Crop Husbandry & Seed Support', scheme: 'National Food Security Mission & Seed Dist.', sdg: 2, framework: 'NIF', indicator: 'NIF 2.3.1 Wheat/Rice Productivity', alloc: 420, exp: 398, ach: 82, status: 'Completed', officer: 'Dist. Agri Officer', notes: 'FY 25-26 completed' },
+        { id: 2, fy: '2025-26', quarter: 'Q4', month: 'Mar', dept: 'Public Health', headCode: '2210-101', expHead: 'Primary Health & Maternal Care', scheme: 'Maternal & Newborn Care (SNCU/MNCU)', sdg: 3, framework: 'ABP', indicator: 'ABP-12 Institutional Deliveries %', alloc: 680, exp: 650, ach: 88, status: 'Completed', officer: 'DHO Hingoli', notes: 'Target achieved' },
+        { id: 3, fy: '2025-26', quarter: 'Q4', month: 'Mar', dept: 'General Education', headCode: '2202-012', expHead: 'Elementary & Smart School Infra', scheme: 'FLN / NIPUN Bharat & Smart Classrooms', sdg: 4, framework: 'SIF', indicator: 'M.4.1.4 Learning Proficiency %', alloc: 540, exp: 510, ach: 74, status: 'Completed', officer: 'EO (Primary)', notes: 'Good progress in NIPUN' },
+        { id: 4, fy: '2025-26', quarter: 'Q4', month: 'Mar', dept: 'Water Supply & Sanitation', headCode: '2215-024', expHead: 'Rural Piped Water Supply', scheme: 'Jal Jeevan Mission (JJM) Rural PWS', sdg: 6, framework: 'VM@2047', indicator: 'VM-WT-01 JJM Certified Villages %', alloc: 920, exp: 840, ach: 79, status: 'Completed', officer: 'EE Rural Water', notes: 'Phase 1 closed' },
+        { id: 5, fy: '2025-26', quarter: 'Q4', month: 'Mar', dept: 'Roads & Bridges', headCode: '5054-004', expHead: 'Rural & District Road Connectivity', scheme: 'PMGSY All-Weather Rural Roads', sdg: 9, framework: 'ABP', indicator: 'ABP-62 Habitations Connected %', alloc: 1150, exp: 1090, ach: 85, status: 'Completed', officer: 'EE PWD Hingoli', notes: '12 roads completed' },
+        { id: 6, fy: '2025-26', quarter: 'Q4', month: 'Mar', dept: 'Women & Child Welfare', headCode: '2235-041', expHead: 'ICDS & Nutrition Services', scheme: 'Supplementary Nutrition & VCDC Recovery', sdg: 2, framework: 'ABP', indicator: 'ABP-26 SAM Recovery %', alloc: 380, exp: 345, ach: 71, status: 'Completed', officer: 'Dy. CEO (WCD)', notes: '' },
 
-    // Representative Initial Datasets (aligned to Hingoli's 92 schemes; baseline/target/current editable)
-    function makeInitialData() {
-      const nif = [
-        { id: 1, code: 'NIF 1.3.2', title: 'Number of Self-Help Groups (SHGs) provided bank credit linkage', sdg: 1, dept: 'Rural Development', scheme: 'SHG Revolving Fund & Lakhpati Didi Support', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 2, code: 'NIF 1.4.3', title: 'Percentage of completed houses under PMAY-G', sdg: 1, dept: 'Rural Development', scheme: 'PMAY-G Convergence & Rural Housing Support', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 3, code: 'NIF 2.1.1', title: 'Percentage of children aged under 5 years who are underweight', sdg: 2, dept: 'WCD / ICDS', scheme: 'Supplementary Nutrition & SAM/VCDC Recovery', baseline: 'Pending', target: '<15%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 4, code: 'NIF 2.3.1', title: 'Agriculture productivity of wheat and rice (Kg/ha)', sdg: 2, dept: 'Crop Husbandry', scheme: 'National Food Security Mission & Seed Distribution', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 5, code: 'NIF 2.4.2', title: 'Percentage of farmers issued Soil Health Card', sdg: 2, dept: 'Crop Husbandry', scheme: 'Soil Health Card & Organic Farming Promotion', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 6, code: 'NIF 2.c.1', title: 'Percentage of Agriculture Mandis enrolled in e-market (e-NAM)', sdg: 2, dept: 'Co-operation', scheme: 'APMC Infrastructure & e-NAM Market Linkages', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 7, code: 'NIF 3.1.1', title: 'Maternal Mortality Ratio (MMR per 1,00,000 live births)', sdg: 3, dept: 'Public Health', scheme: 'Maternal & Newborn Care (SNCU/MNCU) Strengthening', baseline: 'Pending', target: '<70', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 8, code: 'NIF 3.2.1', title: 'Under-five Mortality Rate (per 1,000 live births)', sdg: 3, dept: 'Public Health', scheme: 'Maternal & Newborn Care (SNCU/MNCU) Strengthening', baseline: 'Pending', target: '<25', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 9, code: 'NIF 3.3.2', title: 'Tuberculosis incidence per 1,00,000 population', sdg: 3, dept: 'Public Health', scheme: 'TB Elimination, Immunization & Vector Borne Control', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 10, code: 'NIF 3.6.1', title: 'People killed/injured in road accidents (per 1,00,000 pop.)', sdg: 3, dept: 'Road Safety', scheme: 'Black-Spot Rectification & Road Safety Awareness', baseline: 'Pending', target: 'Reduce 20%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 11, code: 'NIF 3.8.4', title: 'Prevalence of hypertension among adults (15+ years)', sdg: 3, dept: 'Public Health', scheme: 'NCD Screening (Hypertension, Diabetes, Cancer)', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 12, code: 'NIF 4.1.1', title: 'Students in Grade 3, 6 & 9 achieving minimum proficiency level', sdg: 4, dept: 'General Education', scheme: 'FLN / NIPUN Bharat Learning Material & Remedial Coaching', baseline: 'Pending', target: '85%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 13, code: 'NIF 4.a.1', title: 'Schools with electricity, computers, ramps, water & single-sex toilets', sdg: 4, dept: 'General Education', scheme: 'Smart Classroom, Digital Boards & Computer Labs', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 14, code: 'NIF 5.a.5', title: 'Exclusive women SHGs in Bank-linked SHGs (%)', sdg: 5, dept: 'Rural Development', scheme: 'SHG Revolving Fund & Lakhpati Didi Support', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 15, code: 'NIF 6.1.1', title: 'Households getting safe drinking water via Piped Water Supply (PWS)', sdg: 6, dept: 'Water Supply & Sanitation', scheme: 'Jal Jeevan Mission (JJM) Rural Piped Water Supply', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 16, code: 'NIF 6.2.1', title: 'Proportion of households having access to toilet facility', sdg: 6, dept: 'Water Supply & Sanitation', scheme: 'Swachh Bharat Mission (G) Individual Toilets & SLWM', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 17, code: 'NIF 7.2.1', title: 'Renewable energy share in total installed capacity', sdg: 7, dept: 'Non-Conventional Energy', scheme: 'PM-KUSUM Solar Pumps & Rooftop Solar on Govt Buildings', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 18, code: 'NIF 8.3.4', title: 'Number of MSME units registered under Udyam Portal', sdg: 8, dept: 'Village & Small Industries', scheme: 'One District One Product (ODOP) & Artisan Toolkits', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 19, code: 'NIF 9.1.2', title: 'Rural road & freight connectivity expansion', sdg: 9, dept: 'Roads & Bridges', scheme: 'PMGSY / All-Weather Rural Road Connectivity', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 20, code: 'NIF 10.4.3', title: 'Percentage of budget allocated for welfare of SC and ST', sdg: 10, dept: 'Social Justice', scheme: 'SC/Nav-Buddha Basti Civic Infrastructure Works', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 21, code: 'NIF 11.6.1', title: 'Percentage of Municipal Solid Waste processed', sdg: 11, dept: 'Urban Development', scheme: 'Urban Solid Waste Segregation & Processing Plants', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 22, code: 'NIF 12.5.2', title: 'Percentage of wards with 100% source segregation', sdg: 12, dept: 'Urban Development', scheme: 'Urban Solid Waste Segregation & Processing Plants', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 23, code: 'NIF 13.1.3', title: 'Local governments implementing local Disaster Risk Reduction (DRR) strategies', sdg: 13, dept: 'Flood Control', scheme: 'Flood Protection Walls & River Desilting Works', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 24, code: 'NIF 15.1.1', title: 'Forest cover as a percentage of total geographical area', sdg: 15, dept: 'Forests', scheme: 'Afforestation & Social Forestry Plantation Drive', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 25, code: 'NIF 16.6.3', title: 'Number of Government services provided online to citizens', sdg: 16, dept: 'Revenue & Disaster Mgmt', scheme: 'Digital Land Records & e-Office Citizen Services', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 26, code: 'NIF 17.16.2', title: 'District Monitoring Framework supporting SDG achievement', sdg: 17, dept: 'Planning / SDG & Evaluation', scheme: 'SDG Monitoring, Statistical Strengthening & Evaluation', baseline: '1', target: '1', current: '1', ach: 100, status: 'Completed', officer: 'DPO Hingoli', remarks: 'Active portal deployed' }
+        // FY 2026-27 Monthly Records (Apr – Nov)
+        { id: 7, fy: '2026-27', quarter: 'Q1', month: 'Apr', dept: 'Rural Development', headCode: '2515-011', expHead: 'Rural Livelihoods & SHGs', scheme: 'SHG Revolving Fund & Lakhpati Didi', sdg: 1, framework: 'ABP', indicator: 'ABP-68 Lakhpati Didi %', alloc: 290, exp: 35, ach: 24, status: 'On Track', officer: 'PD DRDA', notes: 'Initial tranche released' },
+        { id: 8, fy: '2026-27', quarter: 'Q1', month: 'Apr', dept: 'Public Health', headCode: '2210-101', expHead: 'Primary Health & Maternal Care', scheme: 'Maternal & Newborn Care (SNCU/MNCU)', sdg: 3, framework: 'SIF', indicator: 'M.3.1.5 Institutional Deliveries %', alloc: 720, exp: 88, ach: 30, status: 'On Track', officer: 'DHO Hingoli', notes: 'ANC camp launched' },
+        { id: 9, fy: '2026-27', quarter: 'Q1', month: 'May', dept: 'Agriculture & Allied', headCode: '2401-001', expHead: 'Crop Husbandry & Seed Support', scheme: 'National Food Security Mission & Seed Dist.', sdg: 2, framework: 'NIF', indicator: 'NIF 2.3.1 Wheat/Rice Productivity', alloc: 480, exp: 65, ach: 32, status: 'On Track', officer: 'Dist. Agri Officer', notes: 'Kharif seed supply' },
+        { id: 10, fy: '2026-27', quarter: 'Q1', month: 'May', dept: 'Soil & Water Conservation', headCode: '2402-008', expHead: 'Watershed & Micro-Irrigation', scheme: 'Jalyukta Shivar & Watershed Works', sdg: 6, framework: 'VM@2047', indicator: 'VM-WT-02 Micro-Irrigation Area', alloc: 610, exp: 112, ach: 41, status: 'On Track', officer: 'Dist. Water Cons. Off.', notes: 'Desilting underway' },
+        { id: 11, fy: '2026-27', quarter: 'Q1', month: 'Jun', dept: 'General Education', headCode: '2202-012', expHead: 'Elementary & Smart School Infra', scheme: 'ZP Primary School Smart Classrooms', sdg: 4, framework: 'NIF', indicator: 'NIF 4.a.1 Schools w/ Digital & WASH', alloc: 600, exp: 120, ach: 45, status: 'On Track', officer: 'EO (Primary)', notes: 'Work orders issued' },
+        { id: 12, fy: '2026-27', quarter: 'Q1', month: 'Jun', dept: 'Forests', headCode: '2406-003', expHead: 'Social Forestry & Afforestation', scheme: 'Green Hingoli Plantation Drive', sdg: 15, framework: 'SIF', indicator: 'M.15.2.2 Afforestation Area (ha)', alloc: 220, exp: 68, ach: 58, status: 'On Track', officer: 'DFO Hingoli', notes: 'Monsoon saplings planted' },
+
+        { id: 13, fy: '2026-27', quarter: 'Q2', month: 'Jul', dept: 'Water Supply & Sanitation', headCode: '2215-024', expHead: 'Rural Piped Water Supply', scheme: 'Jal Jeevan Mission (JJM) Rural PWS', sdg: 6, framework: 'ABP', indicator: 'ABP-61 Functional Tap Water %', alloc: 980, exp: 210, ach: 48, status: 'Delayed / At Risk', officer: 'EE Rural Water', notes: 'Pipeline tender delay in 4 villages' },
+        { id: 14, fy: '2026-27', quarter: 'Q2', month: 'Jul', dept: 'Energy', headCode: '2810-005', expHead: 'Non-Conventional & Solar Energy', scheme: 'PM-KUSUM Solar Pumps & Rooftop Solar', sdg: 7, framework: 'VM@2047', indicator: 'VM-EN-01 Clean Energy Share %', alloc: 340, exp: 75, ach: 42, status: 'On Track', officer: 'MEDA Nodal Off.', notes: 'Solar feeders mapped' },
+        { id: 15, fy: '2026-27', quarter: 'Q2', month: 'Aug', dept: 'Women & Child Welfare', headCode: '2235-041', expHead: 'ICDS & Nutrition Services', scheme: 'Smart Anganwadi & SAM/VCDC Recovery', sdg: 5, framework: 'SIF', indicator: 'M.5.a.4 Women SHG Bank Linkage', alloc: 410, exp: 160, ach: 64, status: 'On Track', officer: 'Dy. CEO (WCD)', notes: 'Poshan Maah drive active' },
+        { id: 16, fy: '2026-27', quarter: 'Q2', month: 'Aug', dept: 'Industry / MSME', headCode: '2851-019', expHead: 'Village & Small Industries', scheme: 'ODOP Turmeric Cluster & DIC Support', sdg: 8, framework: 'NIF', indicator: 'NIF 8.3.4 Udyam MSME Registrations', alloc: 260, exp: 84, ach: 55, status: 'On Track', officer: 'GM DIC Hingoli', notes: '52 new units registered' },
+        { id: 17, fy: '2026-27', quarter: 'Q2', month: 'Sep', dept: 'Roads & Bridges', headCode: '5054-004', expHead: 'Rural & District Road Connectivity', scheme: 'PMGSY & MDR Strengthening Works', sdg: 9, framework: 'VM@2047', indicator: 'VM-TR-01 All-Weather Connectivity %', alloc: 1280, exp: 390, ach: 52, status: 'Delayed / At Risk', officer: 'EE PWD Hingoli', notes: 'Extended monsoon slowed black-topping' },
+        { id: 18, fy: '2026-27', quarter: 'Q2', month: 'Sep', dept: 'Urban Development', headCode: '2217-031', expHead: 'Municipal Waste & Civic Infra', scheme: 'Solid Waste Segregation & Processing', sdg: 11, framework: 'NIF', indicator: 'NIF 11.6.1 MSW Processed %', alloc: 370, exp: 145, ach: 62, status: 'On Track', officer: 'CO Municipal Council', notes: '3-bin drive started' },
+
+        { id: 19, fy: '2026-27', quarter: 'Q3', month: 'Oct', dept: 'Urban Development', headCode: '2217-032', expHead: 'Circularity & Source Segregation', scheme: '100% Door-to-Door Waste Segregation', sdg: 12, framework: 'NIF', indicator: 'NIF 12.5.2 Wards Source Segregating %', alloc: 180, exp: 52, ach: 38, status: 'Delayed / At Risk', officer: 'CO Municipal Council', notes: 'IEC campaign needed' },
+        { id: 20, fy: '2026-27', quarter: 'Q3', month: 'Oct', dept: 'Police / Revenue', headCode: '2055-002', expHead: 'Disaster Resilience & e-Governance', scheme: 'District Emergency Ops & Flood Control', sdg: 13, framework: 'NIF', indicator: 'NIF 13.1.3 Local DRR Strategy', alloc: 240, exp: 92, ach: 66, status: 'On Track', officer: 'DDMO / Addl. Coll.', notes: 'HRVA plan drafted' },
+        { id: 21, fy: '2026-27', quarter: 'Q3', month: 'Oct', dept: 'Police / Revenue', headCode: '2053-010', expHead: 'Digital Citizen Services', scheme: 'Aaple Sarkar e-Services & e-Office', sdg: 16, framework: 'VM@2047', indicator: 'VM-GV-01 Digital e-Services %', alloc: 195, exp: 128, ach: 82, status: 'Completed', officer: 'DIO NIC / RDC', notes: '82% online adoption' },
+        { id: 22, fy: '2026-27', quarter: 'Q3', month: 'Nov', dept: 'Rural Development', headCode: '2515-015', expHead: 'Inclusive Rural Housing (SC/ST)', scheme: 'PMAY-G & Nav-Buddha Basti Infra', sdg: 10, framework: 'SIF', indicator: 'M.10.4.1 SC/ST Welfare Coverage', alloc: 310, exp: 175, ach: 74, status: 'On Track', officer: 'BDO / Social Welfare', notes: 'Installments disbursed' },
+        { id: 23, fy: '2026-27', quarter: 'Q3', month: 'Nov', dept: 'Agriculture & Allied', headCode: '2405-007', expHead: 'Inland Fisheries Development', scheme: 'Farm Pond & Reservoir Fisheries Support', sdg: 14, framework: 'SIF', indicator: 'M.14.b.1 Inland Fisheries Support', alloc: 95, exp: 42, ach: 56, status: 'Pending Update', officer: 'Dist. Fisheries Off.', notes: 'Landlocked district inland focus' },
+        { id: 24, fy: '2026-27', quarter: 'Q3', month: 'Nov', dept: 'Planning / SDG / Evaluation', headCode: '3454-001', expHead: 'SDG Monitoring & Statistics', scheme: 'District SDG Dashboard & Evaluation', sdg: 17, framework: 'NIF', indicator: 'NIF 17.16.2 District Monitoring Framework', alloc: 65, exp: 58, ach: 95, status: 'Completed', officer: 'DPO Hingoli', notes: 'Live common portal active' }
       ];
-
-      const sif = [
-        { id: 1, code: 'M.1.3.3', title: 'Persons provided employment vs demanded under MGNREGA / State EGS (%)', sdg: 1, dept: 'Rural Development', scheme: 'MGNREGA / State EGS Livelihood Convergence', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 2, code: 'M.1.3.4', title: 'Proportion of SHGs under bank linkage programme', sdg: 1, dept: 'Rural Development', scheme: 'SHG Revolving Fund & Lakhpati Didi Support', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 3, code: 'M.2.2.2', title: 'Children under 5 suffering from SAM / MAM / Wasting (%)', sdg: 2, dept: 'WCD / ICDS', scheme: 'Supplementary Nutrition & SAM/VCDC Recovery', baseline: 'Pending', target: 'Reduce', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 4, code: 'M.2.3.1', title: 'Yield rates of wheat, rice, jowar, bajra, soybean, gram & tur', sdg: 2, dept: 'Crop Husbandry', scheme: 'National Food Security Mission & Seed Distribution', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 5, code: 'M.3.1.5', title: 'Percentage of institutional deliveries out of total estimated deliveries', sdg: 3, dept: 'Public Health', scheme: 'Maternal & Newborn Care (SNCU/MNCU) Strengthening', baseline: 'Pending', target: '99%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 6, code: 'M.3.2.3', title: 'Children aged 12–23 months fully immunized (%)', sdg: 3, dept: 'Public Health', scheme: 'TB Elimination, Immunization & Vector Borne Control', baseline: 'Pending', target: '95%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 7, code: 'M.3.4.3', title: 'PHCs and Sub-centres converted into Health & Wellness Centres (AAM)', sdg: 3, dept: 'Public Health', scheme: 'PHC & Sub-Centre Construction / Upgradation (AAM)', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 8, code: 'M.4.2.2', title: 'Gross early childhood education enrolment ratio (ICDS)', sdg: 4, dept: 'WCD / ICDS', scheme: 'Anganwadi Centre Building Construction & Smart AWC', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 9, code: 'M.4.4.1', title: 'Youth certified in short/long-term skill training schemes (%)', sdg: 4, dept: 'Skill Development', scheme: 'Short-Term Youth Skilling & Placement Drives', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 10, code: 'M.5.a.4', title: 'Exclusive women SHGs in Bank-linked SHGs (%)', sdg: 5, dept: 'Rural Development', scheme: 'SHG Revolving Fund & Lakhpati Didi Support', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 11, code: 'M.6.1.1', title: 'Households with tap water connections (Jal Jeevan Mission)', sdg: 6, dept: 'Water Supply & Sanitation', scheme: 'Jal Jeevan Mission (JJM) Rural Piped Water Supply', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 12, code: 'M.6.2.3', title: 'Proportion of schools with separate toilet facility for girls', sdg: 6, dept: 'General Education', scheme: 'Separate Girls & Boys Toilets + Drinking Water in Schools', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 13, code: 'M.6.b.1', title: 'Irrigated Command Area brought under Water Users Associations (WUAs)', sdg: 6, dept: 'Minor Irrigation', scheme: 'Water Users Association (WUA) Strengthening', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 14, code: 'M.7.2.1', title: 'Renewable energy share in total installed generation', sdg: 7, dept: 'Non-Conventional Energy', scheme: 'PM-KUSUM Solar Pumps & Rooftop Solar on Govt Buildings', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 15, code: 'M.8.3.2', title: 'MSME units registered under online Udyam / Udyog Aadhaar', sdg: 8, dept: 'Village & Small Industries', scheme: 'MSME Cluster Infrastructure & DIC Support', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 16, code: 'M.9.1.1', title: 'Rural habitations connected by all-weather road (%)', sdg: 9, dept: 'Roads & Bridges', scheme: 'PMGSY / All-Weather Rural Road Connectivity', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 17, code: 'M.11.1.3', title: 'Dwellings constructed under PMAY & SC/ST housing schemes', sdg: 11, dept: 'Urban Development', scheme: 'Urban Affordable Housing Convergence (PMAY-U)', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 18, code: 'M.15.2.2', title: 'Total area covered under afforestation schemes (ha)', sdg: 15, dept: 'Forests', scheme: 'Afforestation & Social Forestry Plantation Drive', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 19, code: 'M.16.6.1', title: 'Government services provided online to citizens', sdg: 16, dept: 'Revenue & Disaster Mgmt', scheme: 'Digital Land Records & e-Office Citizen Services', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 20, code: 'M.17.16.1', title: 'Districts having District Monitoring Framework for SDGs', sdg: 17, dept: 'Planning / SDG & Evaluation', scheme: 'SDG Monitoring, Statistical Strengthening & Evaluation', baseline: '1', target: '1', current: '1', ach: 100, status: 'Completed', officer: 'DPO Hingoli', remarks: 'Portal active' }
-      ];
-
-      const abp = [
-        { id: 1, code: 'ABP-01', title: 'Total Number of Maternal Deaths', sdg: 3, dept: 'Public Health', scheme: 'Maternal & Newborn Care (SNCU/MNCU) Strengthening', baseline: 'Pending', target: '0', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 2, code: 'ABP-06', title: 'Children fully immunized (%) within 1st year (9 to <12 months)', sdg: 3, dept: 'Public Health', scheme: 'TB Elimination, Immunization & Vector Borne Control', baseline: 'Pending', target: '95%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 3, code: 'ABP-11', title: 'Pregnant women registered for ANC within first trimester (%)', sdg: 3, dept: 'Public Health', scheme: 'Maternal & Newborn Care (SNCU/MNCU) Strengthening', baseline: 'Pending', target: '95%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 4, code: 'ABP-12', title: 'Institutional deliveries against total reported deliveries (%)', sdg: 3, dept: 'Public Health', scheme: 'Maternal & Newborn Care (SNCU/MNCU) Strengthening', baseline: 'Pending', target: '99%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 5, code: 'ABP-15', title: 'TB cases treated successfully against notified a year ago (%)', sdg: 3, dept: 'Public Health', scheme: 'TB Elimination, Immunization & Vector Borne Control', baseline: 'Pending', target: '90%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 6, code: 'ABP-22', title: 'ABHA Coverage Among Patients (%)', sdg: 3, dept: 'Public Health', scheme: 'ABHA Digital Health ID & e-Hospital Rollout', baseline: 'Pending', target: '90%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 7, code: 'ABP-26', title: 'VCDC Recovery: SAM children completing 9–12 week treatment (%)', sdg: 2, dept: 'WCD / ICDS', scheme: 'Supplementary Nutrition & SAM/VCDC Recovery', baseline: 'Pending', target: '85%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 8, code: 'ABP-33', title: 'Children (6m–6y) taking Supplementary Nutrition regularly (%)', sdg: 2, dept: 'WCD / ICDS', scheme: 'Supplementary Nutrition & SAM/VCDC Recovery', baseline: 'Pending', target: '95%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 9, code: 'ABP-35', title: 'Operational Anganwadi Centres with functional toilet (%)', sdg: 6, dept: 'WCD / ICDS', scheme: 'AWC Drinking Water, Toilets & Growth Monitoring', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 10, code: 'ABP-36', title: 'Operational Anganwadi Centres with electricity facilities (%)', sdg: 7, dept: 'WCD / ICDS', scheme: 'Anganwadi Centre Building Construction & Smart AWC', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 11, code: 'ABP-37', title: 'Operational Anganwadi Centres with drinking water facilities (%)', sdg: 6, dept: 'WCD / ICDS', scheme: 'AWC Drinking Water, Toilets & Growth Monitoring', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 12, code: 'ABP-40', title: 'Class 4 students passing Scholarship Examination (%)', sdg: 4, dept: 'General Education', scheme: 'Science Labs & Scholarship Exam Coaching (Std 4 & 7)', baseline: 'Pending', target: 'TBD', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 13, code: 'ABP-43', title: 'Schools with functional toilets, electricity & drinking water (%)', sdg: 6, dept: 'General Education', scheme: 'Separate Girls & Boys Toilets + Drinking Water in Schools', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 14, code: 'ABP-48', title: 'Students with Min. Proficiency in NIPUN assessments (%)', sdg: 4, dept: 'General Education', scheme: 'FLN / NIPUN Bharat Learning Material & Remedial Coaching', baseline: 'Pending', target: '85%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 15, code: 'ABP-55', title: 'Stage of Ground Water Extraction (%)', sdg: 12, dept: 'Soil & Water Conservation', scheme: 'Watershed Development & Soil Conservation Works', baseline: 'Pending', target: '<70%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 16, code: 'ABP-57', title: 'Soil Health Cards generated against collection target (%)', sdg: 9, dept: 'Crop Husbandry', scheme: 'Soil Health Card & Organic Farming Promotion', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 17, code: 'ABP-58', title: 'Percentage of Bovine Animals Vaccinated (FMD)', sdg: 15, dept: 'Animal Husbandry', scheme: 'FMD & Bovine Vaccination Drive', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 18, code: 'ABP-60', title: 'PMAY houses completed within 10 months of sanction (%)', sdg: 1, dept: 'Rural Development', scheme: 'PMAY-G Convergence & Rural Housing Support', baseline: 'Pending', target: '90%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 19, code: 'ABP-61', title: 'Households with functional tap water connections (FHTC %)', sdg: 6, dept: 'Water Supply & Sanitation', scheme: 'Jal Jeevan Mission (JJM) Rural Piped Water Supply', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 20, code: 'ABP-62', title: 'Targeted habitations connected by all-weather PMGSY roads (%)', sdg: 9, dept: 'Roads & Bridges', scheme: 'PMGSY / All-Weather Rural Road Connectivity', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 21, code: 'ABP-63', title: 'Individual household toilets constructed against target (%)', sdg: 6, dept: 'Water Supply & Sanitation', scheme: 'Swachh Bharat Mission (G) Individual Toilets & SLWM', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 22, code: 'ABP-66', title: 'SHGs receiving Revolving Fund against total SHGs (%)', sdg: 5, dept: 'Rural Development', scheme: 'SHG Revolving Fund & Lakhpati Didi Support', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 23, code: 'ABP-68', title: 'Proposed Lakhpati Didis (PLD) made Lakhpati (%)', sdg: 5, dept: 'Rural Development', scheme: 'SHG Revolving Fund & Lakhpati Didi Support', baseline: 'Pending', target: '80%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 24, code: 'ABP-69', title: 'Employment offered against demanded under EGS (%)', sdg: 8, dept: 'Rural Development', scheme: 'MGNREGA / State EGS Livelihood Convergence', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' }
-      ];
-
-      const vm = [
-        { id: 1, code: 'VM-AG-01', title: 'Farmers organized through FPOs / cooperatives (%)', sdg: 2, dept: 'Co-operation', scheme: 'APMC Infrastructure & e-NAM Market Linkages', baseline: 'Pending', target: '30% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 2, code: 'VM-AG-02', title: 'Farm mechanization & post-harvest loss reduction (<5%)', sdg: 2, dept: 'Crop Husbandry', scheme: 'Farm Mechanization & Custom Hiring Centres', baseline: 'Pending', target: '<5%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 3, code: 'VM-AG-03', title: 'Average milk production per animal (kg/day)', sdg: 2, dept: 'Dairy Development', scheme: 'Dairy Cooperative & Milk Collection Infrastructure', baseline: '6.1 (MH)', target: '8.0 (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 4, code: 'VM-IN-01', title: 'Emerging district ODOP cluster industrial park setup', sdg: 8, dept: 'Village & Small Industries', scheme: 'One District One Product (ODOP) & Artisan Toolkits', baseline: 'Pending', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 5, code: 'VM-UR-01', title: 'Municipal solid waste treated (%)', sdg: 11, dept: 'Urban Development', scheme: 'Urban Solid Waste Segregation & Processing Plants', baseline: '81.2 (MH)', target: '100%', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 6, code: 'VM-EN-01', title: 'Clean energy share & agri-solarization coverage (%)', sdg: 7, dept: 'Non-Conventional Energy', scheme: 'PM-KUSUM Solar Pumps & Rooftop Solar on Govt Buildings', baseline: '20% (MH)', target: '55% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 7, code: 'VM-EN-02', title: 'Green cover expansion toward 33% target', sdg: 15, dept: 'Forests', scheme: 'Afforestation & Social Forestry Plantation Drive', baseline: '21% (MH)', target: '23% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 8, code: 'VM-WT-01', title: 'Proportion of JJM certified villages (%)', sdg: 6, dept: 'Water Supply & Sanitation', scheme: 'Jal Jeevan Mission (JJM) Rural Piped Water Supply', baseline: '32% (MH)', target: '40% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 9, code: 'VM-WT-02', title: 'Area under micro-irrigation & water-use efficiency', sdg: 6, dept: 'Soil & Water Conservation', scheme: 'Micro-Irrigation & Drip/Sprinkler Subsidy', baseline: '35% (MH)', target: '40% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 10, code: 'VM-TR-01', title: 'Villages with direct all-weather road & bus connectivity (%)', sdg: 9, dept: 'Roads & Bridges', scheme: 'PMGSY / All-Weather Rural Road Connectivity', baseline: '77% (MH)', target: '82% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 11, code: 'VM-ED-01', title: 'Secondary Gross Enrolment Ratio (%) & dropout reduction', sdg: 4, dept: 'General Education', scheme: 'ZP Primary School Classrooms Construction & Repair', baseline: '81% (MH)', target: '95% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 12, code: 'VM-HL-01', title: 'SC/PHCs converted to Ayushman Arogya Mandirs (AAM)', sdg: 3, dept: 'Public Health', scheme: 'PHC & Sub-Centre Construction / Upgradation (AAM)', baseline: 'Pending', target: '40%+ (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 13, code: 'VM-HL-02', title: 'NCD screening coverage for eligible population (%)', sdg: 3, dept: 'Public Health', scheme: 'NCD Screening (Hypertension, Diabetes, Cancer)', baseline: 'Pending', target: '25% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 14, code: 'VM-WL-01', title: 'Smart Anganwadi Centres established', sdg: 4, dept: 'WCD / ICDS', scheme: 'Anganwadi Centre Building Construction & Smart AWC', baseline: 'Pending', target: '50% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 15, code: 'VM-WL-02', title: 'Accessible & barrier-free government establishments (%)', sdg: 10, dept: 'Social Justice', scheme: 'PwD Assistive Devices & Barrier-Free Ramps', baseline: 'Pending', target: '100% Govt', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' },
-        { id: 16, code: 'VM-GV-01', title: 'Digital e-Services & e-Office adoption (%)', sdg: 16, dept: 'Revenue & Disaster Mgmt', scheme: 'Digital Land Records & e-Office Citizen Services', baseline: '74% (MH)', target: '>80% (2029)', current: '0', ach: 0, status: 'Pending Update', officer: '', remarks: '' }
-      ];
-
-      return {
-        schemesSummary: { total: 92, alloc: 0, exp: 0, depts: 31, sectors: 10 },
-        nif,
-        sif,
-        abp,
-        vm,
-        activity: []
-      };
     }
 
-    let state = null;
-    let currentRoute = 'home';
+    let records = [];
+    let filteredRecords = [];
+    let viewMode = 'scheme';
     let charts = {};
-    let pendingUploadRows = [];
+    let pendingImportRows = [];
 
-    function loadState() {
+    // =========================================================================
+    // 2. INITIALIZATION & PERSISTENCE
+    // =========================================================================
+    function loadData() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          state = JSON.parse(raw);
+          records = JSON.parse(raw);
           return;
         }
-      } catch (e) { console.warn('Could not load saved state:', e); }
-      state = makeInitialData();
+      } catch (e) { console.warn('localStorage load error:', e); }
+      records = getSampleRecords();
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       const now = new Date();
       document.getElementById('lastSavedLabel').textContent =
-        'Saved ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        'Auto-saved ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(window._toastT);
-      window._toastT = setTimeout(() => el.classList.add('hidden'), 2600);
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 2800);
     }
 
-    function statusBadgeClass(status) {
-      switch (status) {
-        case 'Completed': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-        case 'On Track': return 'bg-green-100 text-green-800 border-green-200';
-        case 'Delayed / At Risk': return 'bg-rose-100 text-rose-800 border-rose-200';
-        case 'Not Started': return 'bg-slate-200 text-slate-700 border-slate-300';
-        default: return 'bg-amber-100 text-amber-800 border-amber-200';
-      }
+    function populateFilterDropdowns() {
+      const deptSel = document.getElementById('fDept');
+      const curDept = deptSel.value;
+      const depts = [...new Set(records.map(r => r.dept))].sort();
+      deptSel.innerHTML = '<option value="">All Depts</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (depts.includes(curDept)) deptSel.value = curDept;
+
+      const sdgSel = document.getElementById('fSDG');
+      const curSdg = sdgSel.value;
+      sdgSel.innerHTML = '<option value="">All SDGs</option>' + Object.keys(SDG_META).map(n => `<option value="${n}">SDG ${n}: ${SDG_META[n].name}</option>`).join('');
+      if (curSdg) sdgSel.value = curSdg;
     }
 
     // =========================================================================
-    // 2. HASH-BASED CLIENT-SIDE ROUTER (#/home, #/nif, #/sif, #/abp, #/vm)
+    // 3. FILTERING & RENDER PIPELINE
     // =========================================================================
-    function getRouteFromHash() {
-      const h = (location.hash || '#/home').replace(/^#\/?/, '').toLowerCase();
-      return ['home', 'nif', 'sif', 'abp', 'vm'].includes(h) ? h : 'home';
-    }
+    function applyFilters() {
+      const fy = document.getElementById('fFY').value;
+      const q = document.getElementById('fQuarter').value;
+      const m = document.getElementById('fMonth').value;
+      const dept = document.getElementById('fDept').value;
+      const sdg = document.getElementById('fSDG').value;
+      const fw = document.getElementById('fFramework').value;
+      const txt = document.getElementById('fSearch').value.trim().toLowerCase();
 
-    function applyRoute() {
-      currentRoute = getRouteFromHash();
-      document.querySelectorAll('.nav-tab').forEach(a => {
-        a.classList.toggle('active', a.dataset.route === currentRoute);
+      filteredRecords = records.filter(r => {
+        if (fy && r.fy !== fy) return false;
+        if (q && r.quarter !== q) return false;
+        if (m && r.month !== m) return false;
+        if (dept && r.dept !== dept) return false;
+        if (sdg && String(r.sdg) !== sdg) return false;
+        if (fw && r.framework !== fw) return false;
+        if (txt && !`${r.scheme} ${r.expHead} ${r.headCode} ${r.dept} ${r.indicator} ${r.officer}`.toLowerCase().includes(txt)) return false;
+        return true;
       });
-      const isHome = currentRoute === 'home';
-      document.getElementById('page-home').classList.toggle('hidden', !isHome);
-      document.getElementById('page-framework').classList.toggle('hidden', isHome);
 
-      if (isHome) {
-        renderHomePage();
-      } else {
-        renderFrameworkPage(currentRoute);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('recordCountBadge').textContent = `${filteredRecords.length} / ${records.length} Records`;
+      renderKPIs();
+      renderCharts();
+      renderSdgGrid();
+      renderTable();
     }
 
-    window.addEventListener('hashchange', applyRoute);
+    function resetFilters() {
+      ['fFY','fQuarter','fMonth','fDept','fSDG','fFramework','fSearch'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      applyFilters();
+    }
+
+    function selectSdgTile(sdgNum) {
+      document.getElementById('fSDG').value = sdgNum ? String(sdgNum) : '';
+      applyFilters();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('btnSchemeView').classList.toggle('active', mode === 'scheme');
+      document.getElementById('btnHeadView').classList.toggle('active', mode === 'head');
+      renderTable();
+    }
 
     // =========================================================================
-    // 3. PAGE 1: CONSOLIDATED INDEX HOME (#/home)
+    // 4. EXECUTIVE KPI CARDS
     // =========================================================================
-    function computeFrameworkStats(key) {
-      const list = state[key] || [];
-      const total = list.length;
-      const completed = list.filter(x => x.status === 'Completed').length;
-      const onTrack = list.filter(x => x.status === 'On Track').length;
-      const delayed = list.filter(x => x.status === 'Delayed / At Risk').length;
-      const pending = list.filter(x => x.status === 'Pending Update' || x.status === 'Not Started').length;
-      const avgPct = total > 0 ? list.reduce((a, b) => a + (parseFloat(b.ach) || 0), 0) / total : 0;
-      return { total, completed, onTrack, delayed, pending, avgPct };
+    function renderKPIs() {
+      const totalAlloc = filteredRecords.reduce((a, r) => a + (parseFloat(r.alloc) || 0), 0);
+      const totalExp = filteredRecords.reduce((a, r) => a + (parseFloat(r.exp) || 0), 0);
+      const burnRate = totalAlloc > 0 ? (totalExp / totalAlloc) * 100 : 0;
+      const avgAch = filteredRecords.length > 0
+        ? filteredRecords.reduce((a, r) => a + (parseFloat(r.ach) || 0), 0) / filteredRecords.length
+        : 0;
+      const uniqueSchemes = new Set(filteredRecords.map(r => r.scheme)).size;
+      const uniqueHeads = new Set(filteredRecords.map(r => r.headCode)).size;
+      const delayed = filteredRecords.filter(r => r.status === 'Delayed / At Risk').length;
+
+      document.getElementById('kpiAlloc').textContent = `₹${totalAlloc.toLocaleString('en-IN', { maximumFractionDigits: 1 })} L`;
+      document.getElementById('kpiExp').textContent = `₹${totalExp.toLocaleString('en-IN', { maximumFractionDigits: 1 })} L`;
+      document.getElementById('kpiBurnRate').textContent = `${burnRate.toFixed(1)}% Burn Rate`;
+      document.getElementById('kpiAvgAch').textContent = `${avgAch.toFixed(1)}%`;
+      document.getElementById('kpiActive').textContent = uniqueSchemes;
+      document.getElementById('kpiHeadsSub').textContent = `${uniqueHeads} Unique Exp. Heads`;
+      document.getElementById('kpiDelayed').textContent = delayed;
     }
 
-    function renderHomePage() {
-      const fwKeys = ['nif', 'sif', 'abp', 'vm'];
-      const allIndicators = fwKeys.flatMap(k => state[k].map(x => ({ ...x, fw: k })));
-      const totalInd = allIndicators.length;
-      const avgPct = totalInd > 0 ? allIndicators.reduce((a, b) => a + (parseFloat(b.ach) || 0), 0) / totalInd : 0;
-      const delayedCount = allIndicators.filter(x => x.status === 'Delayed / At Risk').length;
-      const alloc = parseFloat(state.schemesSummary.alloc) || 0;
-      const exp = parseFloat(state.schemesSummary.exp) || 0;
-      const util = alloc > 0 ? (exp / alloc) * 100 : 0;
+    // =========================================================================
+    // 5. 2x2 CHART.JS VISUALIZATIONS
+    // =========================================================================
+    function renderCharts() {
+      // 1. Month-on-Month Expenditure vs Target (Apr–Mar)
+      const monthExp = MONTHS.map(mo => filteredRecords.filter(r => r.month === mo).reduce((a, b) => a + (parseFloat(b.exp) || 0), 0));
+      const totalAlloc = filteredRecords.reduce((a, b) => a + (parseFloat(b.alloc) || 0), 0);
+      const monthlyTarget = MONTHS.map(() => Number((totalAlloc / 12).toFixed(1)));
 
-      document.getElementById('homeKpiSchemes').textContent = state.schemesSummary.total || 92;
-      document.getElementById('homeKpiIndicators').textContent = totalInd;
-      document.getElementById('homeKpiAvgPct').textContent = avgPct.toFixed(1) + '%';
-      document.getElementById('homeKpiAlloc').textContent = '₹' + alloc.toLocaleString('en-IN') + ' L';
-      document.getElementById('homeKpiExp').textContent = '₹' + exp.toLocaleString('en-IN') + ' L';
-      document.getElementById('homeKpiUtil').textContent = util.toFixed(1) + '% Utilized';
-      document.getElementById('homeKpiDelayed').textContent = delayedCount;
-
-      // 4 Framework Quick-Access Cards
-      document.getElementById('homeFrameworkCards').innerHTML = fwKeys.map(k => {
-        const meta = FW_META[k];
-        const st = computeFrameworkStats(k);
-        return `
-          <a href="#/${k}" class="fw-card block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="h-1.5" style="background:${meta.accent}"></div>
-            <div class="p-4 flex flex-col h-full">
-              <div class="flex items-center justify-between">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${meta.badgeClass}">${meta.short}</span>
-                <span class="text-xs font-extrabold text-gov-navy">${st.avgPct.toFixed(1)}%</span>
-              </div>
-              <h3 class="mt-2.5 text-sm font-bold text-slate-800 leading-snug">${meta.title.split('(')[0].trim()}</h3>
-              <p class="mt-1 text-[11px] text-slate-500">Scheme Coverage: <strong class="text-slate-700">${meta.coverageLabel}</strong></p>
-              <p class="text-[11px] text-slate-500">Tracked Indicators: <strong class="text-slate-700">${st.total}</strong></p>
-              <div class="mt-3 w-full h-2 bg-slate-100 rounded-full overflow-hidden flex">
-                <div style="width:${st.total ? (st.completed/st.total)*100 : 0}%" class="bg-emerald-500"></div>
-                <div style="width:${st.total ? (st.onTrack/st.total)*100 : 0}%" class="bg-green-400"></div>
-                <div style="width:${st.total ? (st.delayed/st.total)*100 : 0}%" class="bg-rose-500"></div>
-                <div style="width:${st.total ? (st.pending/st.total)*100 : 0}%" class="bg-amber-300"></div>
-              </div>
-              <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold" style="color:${meta.accent}">
-                <span>Open ${meta.short} Tracker</span>
-                <span>&rarr;</span>
-              </div>
-            </div>
-          </a>
-        `;
-      }).join('');
-
-      // 17-SDG Traffic-Light Grid
-      document.getElementById('homeSdgGrid').innerHTML = Object.keys(SDG_META).map(num => {
-        const m = SDG_META[num];
-        const count = allIndicators.filter(i => i.sdg === Number(num)).length;
-        const isEnabling = m.support !== 'Direct';
-        return `
-          <button onclick="openSdgInNif(${num})" class="sdg-tile text-left rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
-            <div class="h-1.5" style="background:${m.color}"></div>
-            <div class="p-3">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-gov-navy">SDG ${num}</span>
-                <span>${isEnabling ? '🟡' : '🟢'}</span>
-              </div>
-              <p class="mt-1 text-[11px] font-semibold text-slate-700 leading-tight truncate">${m.short}</p>
-              <p class="mt-1.5 text-[10px] text-slate-500">${count} indicators tracked</p>
-            </div>
-          </button>
-        `;
-      }).join('');
-
-      // Activity Feed
-      document.getElementById('homeActivityBadge').textContent = `${state.activity.length} updates`;
-      const actEl = document.getElementById('homeActivityList');
-      if (!state.activity.length) {
-        actEl.innerHTML = `<p class="py-8 text-center text-xs text-slate-500">No updates logged yet. Open any framework page (NIF, SIF, ABP/ADP, or VM@2047) and click <strong>Update</strong> to record progress.</p>`;
-      } else {
-        actEl.innerHTML = state.activity.slice(0, 50).map(a => `
-          <div class="px-5 py-3 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${FW_META[a.fw]?.badgeClass || 'bg-slate-200 text-slate-700'}">${(FW_META[a.fw]?.short || a.fw).toUpperCase()}</span>
-                <span class="font-bold text-gov-navy">${a.title}</span>
-              </div>
-              <p class="text-slate-600 mt-0.5">${a.summary}</p>
-              <p class="text-[10px] text-slate-400">Logged by ${a.officer || 'Nodal Officer'}</p>
-            </div>
-            <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">${new Date(a.ts).toLocaleString([], { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })}</span>
-          </div>
-        `).join('');
-      }
-
-      // Consolidation Charts
-      renderHomeCharts(allIndicators);
-    }
-
-    function openSdgInNif(sdgNum) {
-      location.hash = '#/nif';
-      setTimeout(() => {
-        const sel = document.getElementById('fwFilterSdg');
-        if (sel) { sel.value = String(sdgNum); renderFrameworkTable(); }
-      }, 60);
-    }
-
-    function renderHomeCharts(allIndicators) {
-      if (charts.homeCompare) charts.homeCompare.destroy();
-      const ctx1 = document.getElementById('homeFrameworkCompareChart').getContext('2d');
-      const fwKeys = ['nif', 'sif', 'abp', 'vm'];
-      charts.homeCompare = new Chart(ctx1, {
-        type: 'bar',
+      if (charts.mom) charts.mom.destroy();
+      charts.mom = new Chart(document.getElementById('chartMoM').getContext('2d'), {
         data: {
-          labels: ['NIF', 'SIF', 'ABP / ADP', 'VM@2047'],
+          labels: MONTHS,
           datasets: [
-            { label: 'Scheme Coverage %', data: fwKeys.map(k => FW_META[k].coveragePct), backgroundColor: '#1B365D', borderRadius: 5 },
-            { label: 'Avg Indicator Completion %', data: fwKeys.map(k => Number(computeFrameworkStats(k).avgPct.toFixed(1))), backgroundColor: '#10B981', borderRadius: 5 }
+            { type: 'bar', label: 'Monthly Exp. (₹L)', data: monthExp, backgroundColor: '#3B6998', borderRadius: 4 },
+            { type: 'line', label: 'Monthly Target Pace (₹L)', data: monthlyTarget, borderColor: '#F59E0B', backgroundColor: '#F59E0B', borderWidth: 2, tension: 0.3, pointRadius: 2 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } },
-          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } }
+          plugins: { legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10 } } } },
+          scales: { y: { beginAtZero: true }, x: { grid: { display: false } } }
         }
       });
 
-      if (charts.homeSdg) charts.homeSdg.destroy();
-      const ctx2 = document.getElementById('homeSdgStackedChart').getContext('2d');
+      // 2. Year-on-Year Indicator Progress
+      const fys = [...new Set(records.map(r => r.fy))].sort();
+      const yoyAch = fys.map(fy => {
+        const sub = filteredRecords.filter(r => r.fy === fy);
+        return sub.length ? Number((sub.reduce((a, b) => a + (parseFloat(b.ach) || 0), 0) / sub.length).toFixed(1)) : 0;
+      });
+      const yoyUtil = fys.map(fy => {
+        const sub = filteredRecords.filter(r => r.fy === fy);
+        const al = sub.reduce((a, b) => a + (parseFloat(b.alloc) || 0), 0);
+        const ex = sub.reduce((a, b) => a + (parseFloat(b.exp) || 0), 0);
+        return al > 0 ? Number(((ex / al) * 100).toFixed(1)) : 0;
+      });
+
+      if (charts.yoy) charts.yoy.destroy();
+      charts.yoy = new Chart(document.getElementById('chartYoY').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: fys,
+          datasets: [
+            { label: 'Avg Achievement %', data: yoyAch, backgroundColor: '#10B981', borderRadius: 5 },
+            { label: 'Budget Utilization %', data: yoyUtil, backgroundColor: '#1B365D', borderRadius: 5 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10 } } } },
+          scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } }
+        }
+      });
+
+      // 3. Budget vs Expenditure by Primary SDG
       const sdgs = Array.from({ length: 17 }, (_, i) => i + 1);
-      const makeSeries = (st) => sdgs.map(n => allIndicators.filter(i => i.sdg === n && (st === 'Pending' ? (i.status === 'Pending Update' || i.status === 'Not Started') : i.status === st)).length);
-      charts.homeSdg = new Chart(ctx2, {
+      const sdgAlloc = sdgs.map(n => filteredRecords.filter(r => r.sdg === n).reduce((a, b) => a + (parseFloat(b.alloc) || 0), 0));
+      const sdgExp = sdgs.map(n => filteredRecords.filter(r => r.sdg === n).reduce((a, b) => a + (parseFloat(b.exp) || 0), 0));
+
+      if (charts.sdgBudget) charts.sdgBudget.destroy();
+      charts.sdgBudget = new Chart(document.getElementById('chartSdgBudget').getContext('2d'), {
         type: 'bar',
         data: {
           labels: sdgs.map(n => 'S' + n),
           datasets: [
-            { label: 'Completed', data: makeSeries('Completed'), backgroundColor: '#059669' },
-            { label: 'On Track', data: makeSeries('On Track'), backgroundColor: '#22C55E' },
-            { label: 'Delayed / At Risk', data: makeSeries('Delayed / At Risk'), backgroundColor: '#E11D48' },
-            { label: 'Pending Update', data: makeSeries('Pending'), backgroundColor: '#F59E0B' }
+            { label: 'Allocation (₹L)', data: sdgAlloc, backgroundColor: '#1B365D', borderRadius: 3 },
+            { label: 'Expenditure (₹L)', data: sdgExp, backgroundColor: '#10B981', borderRadius: 3 }
           ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
-          plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 11 } } } }
+          plugins: { legend: { position: 'top', labels: { boxWidth: 11, font: { size: 10 } } } },
+          scales: { y: { beginAtZero: true }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }
         }
       });
-    }
 
-    // =========================================================================
-    // 4. DEDICATED FRAMEWORK PAGES (#/nif, #/sif, #/abp, #/vm)
-    // =========================================================================
-    function renderFrameworkPage(fwKey) {
-      const meta = FW_META[fwKey];
-      const list = state[fwKey] || [];
-      const st = computeFrameworkStats(fwKey);
-
-      document.getElementById('fwTitle').textContent = meta.title;
-      document.getElementById('fwSubtitle').textContent = meta.subtitle + ' • Scheme Coverage: ' + meta.coverageLabel;
-      document.getElementById('fwKpiTotal').textContent = st.total;
-      document.getElementById('fwKpiCompleted').textContent = st.completed;
-      document.getElementById('fwKpiOnTrack').textContent = st.onTrack;
-      document.getElementById('fwKpiDelayed').textContent = st.delayed;
-      document.getElementById('fwKpiPending').textContent = st.pending;
-      document.getElementById('fwKpiPct').textContent = st.avgPct.toFixed(1) + '%';
-
-      // Populate filters
-      const sdgSel = document.getElementById('fwFilterSdg');
-      const curSdg = sdgSel.value;
-      sdgSel.innerHTML = '<option value="">All SDGs (1–17)</option>' + Object.keys(SDG_META).map(n => `<option value="${n}">SDG ${n}: ${SDG_META[n].short}</option>`).join('');
-      if (curSdg) sdgSel.value = curSdg;
-
-      const deptSel = document.getElementById('fwFilterDept');
-      const curDept = deptSel.value;
-      const depts = [...new Set(list.map(i => i.dept))].sort();
-      deptSel.innerHTML = '<option value="">All Departments</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join('');
-      if (depts.includes(curDept)) deptSel.value = curDept;
-
-      renderFrameworkCharts(list);
-      renderFrameworkTable();
-    }
-
-    function clearFwFilters() {
-      document.getElementById('fwSearch').value = '';
-      document.getElementById('fwFilterSdg').value = '';
-      document.getElementById('fwFilterDept').value = '';
-      document.getElementById('fwFilterStatus').value = '';
-      renderFrameworkTable();
-    }
-
-    function renderFrameworkCharts(list) {
-      if (charts.fwDoughnut) charts.fwDoughnut.destroy();
-      const ctxD = document.getElementById('fwStatusDoughnut').getContext('2d');
-      const statuses = ['Completed', 'On Track', 'Delayed / At Risk', 'Not Started', 'Pending Update'];
-      charts.fwDoughnut = new Chart(ctxD, {
-        type: 'doughnut',
-        data: {
-          labels: statuses,
-          datasets: [{
-            data: statuses.map(s => list.filter(i => i.status === s).length),
-            backgroundColor: ['#059669', '#22C55E', '#E11D48', '#64748B', '#F59E0B'],
-            borderWidth: 2, borderColor: '#fff'
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+      // 4. Framework Completion Comparison
+      const fwAch = VALID_FRAMEWORKS.map(fw => {
+        const sub = filteredRecords.filter(r => r.framework === fw);
+        return sub.length ? Number((sub.reduce((a, b) => a + (parseFloat(b.ach) || 0), 0) / sub.length).toFixed(1)) : 0;
       });
 
-      if (charts.fwSdg) charts.fwSdg.destroy();
-      const ctxB = document.getElementById('fwSdgBar').getContext('2d');
-      const sdgsPresent = [...new Set(list.map(i => i.sdg))].sort((a, b) => a - b);
-      charts.fwSdg = new Chart(ctxB, {
+      if (charts.fw) charts.fw.destroy();
+      charts.fw = new Chart(document.getElementById('chartFramework').getContext('2d'), {
         type: 'bar',
         data: {
-          labels: sdgsPresent.map(n => `SDG ${n}`),
+          labels: VALID_FRAMEWORKS,
           datasets: [{
-            label: 'Avg Completion %',
-            data: sdgsPresent.map(n => {
-              const subset = list.filter(i => i.sdg === n);
-              return Number((subset.reduce((a, b) => a + (parseFloat(b.ach) || 0), 0) / subset.length).toFixed(1));
-            }),
-            backgroundColor: sdgsPresent.map(n => SDG_META[n].color),
-            borderRadius: 5
+            label: 'Avg Achievement %',
+            data: fwAch,
+            backgroundColor: ['#1B365D', '#3B6998', '#F59E0B', '#10B981'],
+            borderRadius: 6
           }]
         },
         options: {
+          indexAxis: 'y',
           responsive: true, maintainAspectRatio: false,
-          scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }, x: { grid: { display: false } } },
-          plugins: { legend: { display: false } }
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } }
         }
       });
     }
 
-    function renderFrameworkTable() {
-      const list = state[currentRoute] || [];
-      const q = document.getElementById('fwSearch').value.trim().toLowerCase();
-      const sdg = document.getElementById('fwFilterSdg').value;
-      const dept = document.getElementById('fwFilterDept').value;
-      const st = document.getElementById('fwFilterStatus').value;
-
-      const filtered = list.filter(i => {
-        if (q && !`${i.code} ${i.title} ${i.dept} ${i.scheme} ${i.officer}`.toLowerCase().includes(q)) return false;
-        if (sdg && String(i.sdg) !== sdg) return false;
-        if (dept && i.dept !== dept) return false;
-        if (st && i.status !== st) return false;
-        return true;
-      });
-
-      document.getElementById('fwFilteredCount').textContent = filtered.length;
-      const body = document.getElementById('fwTableBody');
-      if (!filtered.length) {
-        body.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-500">No indicators match your current filters.</td></tr>`;
-        return;
-      }
-
-      body.innerHTML = filtered.map(i => {
-        const sdgColor = SDG_META[i.sdg]?.color || '#1B365D';
-        const pct = Math.min(100, Math.max(0, parseFloat(i.ach) || 0));
+    // =========================================================================
+    // 6. 17-SDG TRAFFIC-LIGHT COVERAGE GRID
+    // =========================================================================
+    function renderSdgGrid() {
+      const selected = document.getElementById('fSDG').value;
+      document.getElementById('sdgGrid').innerHTML = Object.keys(SDG_META).map(num => {
+        const m = SDG_META[num];
+        const sub = records.filter(r => r.sdg === Number(num));
+        const avg = sub.length ? sub.reduce((a, b) => a + (parseFloat(b.ach) || 0), 0) / sub.length : 0;
+        const dotClass = !sub.length ? 'bg-slate-300' : avg >= 70 ? 'bg-emerald-500' : avg >= 40 ? 'bg-amber-400' : 'bg-rose-500';
+        const isActive = selected === String(num);
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2.5 px-3 font-bold text-gov-navy whitespace-nowrap">${i.code}</td>
-            <td class="py-2.5 px-3 font-medium text-slate-800">${i.title}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:${sdgColor}">SDG ${i.sdg}</span>
-            </td>
-            <td class="py-2.5 px-3">
-              <div class="font-semibold text-slate-800">${i.dept}</div>
-              <div class="text-[10px] text-slate-500 leading-tight">${i.scheme}</div>
-            </td>
-            <td class="py-2.5 px-3 text-slate-600">${i.baseline || 'Pending'}</td>
-            <td class="py-2.5 px-3 text-slate-700 font-medium">${i.target || 'TBD'}</td>
-            <td class="py-2.5 px-3 font-bold text-gov-navy">${i.current ?? '0'}</td>
-            <td class="py-2.5 px-3">
-              <div class="flex items-center gap-2">
-                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
-                  <div class="h-full ${pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-blue-500' : 'bg-amber-500'}" style="width:${pct}%"></div>
-                </div>
-                <span class="font-bold text-slate-700 w-9 text-right">${pct}%</span>
+          <button onclick="selectSdgTile('${isActive ? '' : num}')" class="sdg-tile ${isActive ? 'active-sdg' : ''} text-left rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs">
+            <div class="h-1" style="background:${m.color}"></div>
+            <div class="p-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-gov-navy">SDG ${num}</span>
+                <span class="w-2.5 h-2.5 rounded-full ${dotClass}"></span>
               </div>
-            </td>
-            <td class="py-2.5 px-3 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadgeClass(i.status)}">${i.status}</span>
-            </td>
-            <td class="py-2.5 px-3 text-slate-600">${i.officer || '—'}</td>
-            <td class="py-2.5 px-3 text-center no-print">
-              <button onclick="openIndicatorModal('${currentRoute}', ${i.id})" class="px-2.5 py-1 rounded-md bg-gov-navy hover:bg-gov-dark text-white text-[11px] font-semibold">
-                Update
-              </button>
-            </td>
-          </tr>
+              <p class="text-[10px] font-semibold text-slate-700 truncate mt-0.5">${m.name}</p>
+              <div class="flex items-center justify-between mt-1 text-[10px] text-slate-500">
+                <span>${sub.length} rec.</span>
+                <span class="font-bold text-slate-800">${sub.length ? avg.toFixed(0) + '%' : '—'}</span>
+              </div>
+            </div>
+          </button>
         `;
       }).join('');
     }
 
     // =========================================================================
-    // 5. INDICATOR UPDATE MODAL
+    // 7. DATA TABLE (SCHEME VIEW vs EXPENDITURE HEAD VIEW)
     // =========================================================================
-    function openIndicatorModal(fwKey, id) {
-      const item = (state[fwKey] || []).find(x => x.id === id);
-      if (!item) return;
-      document.getElementById('indModalFw').value = fwKey;
-      document.getElementById('indModalId').value = id;
-      document.getElementById('indModalMeta').textContent = `${FW_META[fwKey].short} • ${item.code} • SDG ${item.sdg}`;
-      document.getElementById('indModalTitle').textContent = item.title;
-      document.getElementById('indModalBaseline').value = item.baseline || '';
-      document.getElementById('indModalTarget').value = item.target || '';
-      document.getElementById('indModalCurrent').value = item.current ?? '';
-      document.getElementById('indModalAch').value = item.ach || 0;
-      document.getElementById('indModalStatus').value = item.status || 'Pending Update';
-      document.getElementById('indModalOfficer').value = item.officer || '';
-      document.getElementById('indModalRemarks').value = item.remarks || '';
-      document.getElementById('indicatorModal').classList.remove('hidden');
+    function statusBadge(status) {
+      if (status === 'Completed') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (status === 'On Track') return 'bg-green-100 text-green-800 border-green-200';
+      if (status === 'Delayed / At Risk') return 'bg-rose-100 text-rose-800 border-rose-200';
+      if (status === 'Not Started') return 'bg-slate-200 text-slate-700 border-slate-300';
+      return 'bg-amber-100 text-amber-800 border-amber-200';
     }
 
-    function closeIndicatorModal() {
-      document.getElementById('indicatorModal').classList.add('hidden');
-    }
+    function renderTable() {
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
 
-    function submitIndicatorUpdate(e) {
-      e.preventDefault();
-      const fwKey = document.getElementById('indModalFw').value;
-      const id = Number(document.getElementById('indModalId').value);
-      const item = (state[fwKey] || []).find(x => x.id === id);
-      if (!item) return;
+      if (viewMode === 'scheme') {
+        document.getElementById('tableRowCount').textContent = filteredRecords.length;
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3 font-semibold">FY</th>
+            <th class="py-2.5 px-3 font-semibold">Month</th>
+            <th class="py-2.5 px-3 font-semibold">Department</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">DPC Head Code</th>
+            <th class="py-2.5 px-3 font-semibold w-56">Scheme Name</th>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Primary SDG</th>
+            <th class="py-2.5 px-3 font-semibold w-52">Framework &amp; Indicator</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Alloc. (₹L)</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Exp. (₹L)</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Ach. %</th>
+            <th class="py-2.5 px-3 font-semibold">Status</th>
+            <th class="py-2.5 px-3 font-semibold text-center no-print">Action</th>
+          </tr>`;
 
-      const oldStatus = item.status;
-      item.baseline = document.getElementById('indModalBaseline').value.trim();
-      item.target = document.getElementById('indModalTarget').value.trim();
-      item.current = document.getElementById('indModalCurrent').value.trim();
-      item.ach = Math.min(100, Math.max(0, parseFloat(document.getElementById('indModalAch').value) || 0));
-      item.status = document.getElementById('indModalStatus').value;
-      item.officer = document.getElementById('indModalOfficer').value.trim();
-      item.remarks = document.getElementById('indModalRemarks').value.trim();
+        if (!filteredRecords.length) {
+          tbody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-slate-500">No records match your selected filters.</td></tr>`;
+          return;
+        }
 
-      state.activity.unshift({
-        ts: Date.now(),
-        fw: fwKey,
-        title: `${item.code}: ${item.title}`,
-        summary: `Current: ${item.current || '—'} • Achievement: ${item.ach}% • Status: ${oldStatus} → ${item.status}`,
-        officer: item.officer || 'Department Head'
-      });
+        tbody.innerHTML = filteredRecords.map(r => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 whitespace-nowrap font-medium">${r.fy}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${r.month}</td>
+            <td class="py-2.5 px-3 text-slate-700">${r.dept}</td>
+            <td class="py-2.5 px-3 font-mono text-[11px] text-gov-steel whitespace-nowrap">${r.headCode}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${r.scheme}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background:${SDG_META[r.sdg]?.color || '#1B365D'}">SDG ${r.sdg}</span></td>
+            <td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-gov-navy mr-1">${r.framework}</span><span class="text-slate-600">${r.indicator}</span></td>
+            <td class="py-2.5 px-3 text-right font-medium">${Number(r.alloc).toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${Number(r.exp).toLocaleString('en-IN')}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-gov-navy">${Number(r.ach).toFixed(0)}%</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadge(r.status)}">${r.status}</span></td>
+            <td class="py-2.5 px-3 text-center no-print"><button onclick="openEditModal(${r.id})" class="px-2.5 py-1 rounded-md bg-gov-navy hover:bg-gov-dark text-white text-[11px] font-semibold">Edit</button></td>
+          </tr>
+        `).join('');
+      } else {
+        // Group by Expenditure Head Code
+        const groups = {};
+        filteredRecords.forEach(r => {
+          const key = r.headCode;
+          if (!groups[key]) {
+            groups[key] = { headCode: r.headCode, expHead: r.expHead, dept: r.dept, schemes: new Set(), alloc: 0, exp: 0, achSum: 0, count: 0, sdgs: new Set() };
+          }
+          groups[key].schemes.add(r.scheme);
+          groups[key].alloc += (parseFloat(r.alloc) || 0);
+          groups[key].exp += (parseFloat(r.exp) || 0);
+          groups[key].achSum += (parseFloat(r.ach) || 0);
+          groups[key].count += 1;
+          groups[key].sdgs.add(`SDG ${r.sdg}`);
+        });
+        const list = Object.values(groups).sort((a, b) => b.alloc - a.alloc);
+        document.getElementById('tableRowCount').textContent = list.length;
 
-      saveState();
-      closeIndicatorModal();
-      renderFrameworkPage(fwKey);
-      showToast(`${FW_META[fwKey].short} indicator ${item.code} updated & consolidated!`);
-    }
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3 font-semibold whitespace-nowrap">DPC Head Code</th>
+            <th class="py-2.5 px-3 font-semibold">Expenditure Head</th>
+            <th class="py-2.5 px-3 font-semibold">Department</th>
+            <th class="py-2.5 px-3 font-semibold text-center">Schemes Count</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Total Alloc. (₹L)</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Total Exp. (₹L)</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Util. %</th>
+            <th class="py-2.5 px-3 font-semibold text-right">Avg Ach. %</th>
+            <th class="py-2.5 px-3 font-semibold">Primary SDGs</th>
+          </tr>`;
 
-    // =========================================================================
-    // 6. EXCEL / CSV UPLOAD (SheetJS)
-    // =========================================================================
-    function openUploadModal(defaultTarget) {
-      pendingUploadRows = [];
-      document.getElementById('excelFileInput').value = '';
-      document.getElementById('uploadPreviewWrap').classList.add('hidden');
-      document.getElementById('uploadErrorBox').classList.add('hidden');
-      document.getElementById('confirmImportBtn').disabled = true;
-      if (defaultTarget && ['nif','sif','abp','vm','schemes'].includes(defaultTarget)) {
-        document.getElementById('uploadTarget').value = defaultTarget;
+        if (!list.length) {
+          tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-500">No expenditure heads match your filters.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(g => {
+          const util = g.alloc > 0 ? (g.exp / g.alloc) * 100 : 0;
+          const avgAch = g.count > 0 ? g.achSum / g.count : 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-mono font-bold text-gov-navy">${g.headCode}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-800">${g.expHead}</td>
+              <td class="py-2.5 px-3 text-slate-600">${g.dept}</td>
+              <td class="py-2.5 px-3 text-center font-bold">${g.schemes.size}</td>
+              <td class="py-2.5 px-3 text-right font-medium">${g.alloc.toLocaleString('en-IN', { maximumFractionDigits: 1 })}</td>
+              <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${g.exp.toLocaleString('en-IN', { maximumFractionDigits: 1 })}</td>
+              <td class="py-2.5 px-3 text-right font-bold ${util >= 70 ? 'text-emerald-700' : util >= 40 ? 'text-amber-600' : 'text-rose-600'}">${util.toFixed(1)}%</td>
+              <td class="py-2.5 px-3 text-right font-bold text-gov-navy">${avgAch.toFixed(1)}%</td>
+              <td class="py-2.5 px-3 text-slate-700">${[...g.sdgs].join(', ')}</td>
+            </tr>
+          `;
+        }).join('');
       }
+    }
+
+    // =========================================================================
+    // 8. INLINE EDIT MODAL
+    // =========================================================================
+    function openEditModal(id) {
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('editId').value = id;
+      document.getElementById('editModalMeta').textContent = `${r.fy} • ${r.month} • ${r.dept} • ${r.headCode}`;
+      document.getElementById('editModalTitle').textContent = r.scheme;
+      document.getElementById('editAlloc').value = r.alloc;
+      document.getElementById('editExp').value = r.exp;
+      document.getElementById('editAch').value = r.ach;
+      document.getElementById('editStatus').value = r.status;
+      document.getElementById('editOfficer').value = r.officer || '';
+      document.getElementById('editNotes').value = r.notes || '';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+    function saveEditModal(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('editId').value);
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      r.alloc = Math.max(0, parseFloat(document.getElementById('editAlloc').value) || 0);
+      r.exp = Math.max(0, parseFloat(document.getElementById('editExp').value) || 0);
+      r.ach = Math.min(100, Math.max(0, parseFloat(document.getElementById('editAch').value) || 0));
+      r.status = document.getElementById('editStatus').value;
+      r.officer = document.getElementById('editOfficer').value.trim();
+      r.notes = document.getElementById('editNotes').value.trim();
+      saveData();
+      closeEditModal();
+      applyFilters();
+      showToast('Record updated and dashboard recalculated!');
+    }
+
+    // =========================================================================
+    // 9. STANDARDIZED EXCEL TEMPLATE GENERATOR
+    // =========================================================================
+    function downloadStandardTemplate() {
+      if (typeof XLSX === 'undefined') { showToast('SheetJS library not loaded.'); return; }
+      const wb = XLSX.utils.book_new();
+
+      const headers = [
+        'Financial Year', 'Quarter', 'Month', 'Department', 'DPC Head Code',
+        'Expenditure Head', 'Scheme Name', 'Primary SDG', 'Framework',
+        'Indicator Code & Title', 'Allocation (Rs Lakh)', 'Expenditure (Rs Lakh)',
+        'Achievement %', 'Status', 'Nodal Officer', 'Notes'
+      ];
+      const sampleRows = [
+        ['2026-27', 'Q3', 'Nov', 'Public Health', '2210-101', 'Primary Health & Maternal Care', 'Maternal & Newborn Care (SNCU/MNCU)', 3, 'ABP', 'ABP-12 Institutional Deliveries %', 720, 410, 76, 'On Track', 'DHO Hingoli', 'Sample row - overwrite or append'],
+        ['2026-27', 'Q3', 'Nov', 'Water Supply & Sanitation', '2215-024', 'Rural Piped Water Supply', 'Jal Jeevan Mission (JJM) Rural PWS', 6, 'VM@2047', 'VM-WT-01 JJM Certified Villages %', 980, 560, 62, 'On Track', 'EE Rural Water', 'Sample row - overwrite or append']
+      ];
+      const ws1 = XLSX.utils.aoa_to_sheet([headers, ...sampleRows]);
+      ws1['!cols'] = headers.map(() => ({ wch: 20 }));
+      XLSX.utils.book_append_sheet(wb, ws1, 'Data_Upload_Template');
+
+      const instructions = [
+        ['FIELD NAME', 'REQUIRED?', 'VALID VALUES / FORMAT RULES'],
+        ['Financial Year', 'YES', 'Format: 2025-26, 2026-27, or 2027-28'],
+        ['Quarter', 'Auto/Opt', 'Q1 (Apr-Jun), Q2 (Jul-Sep), Q3 (Oct-Dec), Q4 (Jan-Mar)'],
+        ['Month', 'YES', '3-letter month: Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec, Jan, Feb, Mar'],
+        ['Department', 'YES', 'Official Hingoli DPC Sub-sector / Department name'],
+        ['DPC Head Code', 'Recommended', 'e.g. 2210-101, 2401-001, 5054-004'],
+        ['Expenditure Head', 'Recommended', 'Major/Minor expenditure head description'],
+        ['Scheme Name', 'YES', 'Official scheme name (do not abbreviate)'],
+        ['Primary SDG', 'YES', 'Integer from 1 to 17 (or "SDG 3")'],
+        ['Framework', 'YES', 'Must be exactly one of: NIF, SIF, ABP, VM@2047'],
+        ['Indicator Code & Title', 'Recommended', 'Original indicator code & title'],
+        ['Allocation (Rs Lakh)', 'Numeric >= 0', 'Amount in ₹ Lakh (no commas or currency symbols)'],
+        ['Expenditure (Rs Lakh)', 'Numeric >= 0', 'Amount in ₹ Lakh (no commas or currency symbols)'],
+        ['Achievement %', '0 to 100', 'Numeric percentage between 0 and 100'],
+        ['Status', 'Recommended', 'Completed, On Track, Pending Update, Not Started, Delayed / At Risk'],
+        ['Nodal Officer', 'Optional', 'Name / Designation of reporting officer'],
+        ['Notes', 'Optional', 'Bottlenecks or field remarks']
+      ];
+      const ws2 = XLSX.utils.aoa_to_sheet(instructions);
+      ws2['!cols'] = [{ wch: 24 }, { wch: 15 }, { wch: 62 }];
+      XLSX.utils.book_append_sheet(wb, ws2, 'Instructions_&_Codes');
+
+      XLSX.writeFile(wb, 'Hingoli_SDG_Common_Upload_Template.xlsx');
+      showToast('Standardized Excel template downloaded!');
+    }
+
+    // =========================================================================
+    // 10. EXCEL / CSV UPLOAD & PRE-IMPORT ROW VALIDATION
+    // =========================================================================
+    function openUploadModal() {
+      pendingImportRows = [];
+      document.getElementById('uploadFileInput').value = '';
+      document.getElementById('validationSection').classList.add('hidden');
+      document.getElementById('uploadErrBox').classList.add('hidden');
+      document.getElementById('confirmImportBtn').disabled = true;
       document.getElementById('uploadModal').classList.remove('hidden');
     }
-
-    function closeUploadModal() {
-      document.getElementById('uploadModal').classList.add('hidden');
-    }
-
-    function handleDrop(e) {
+    function closeUploadModal() { document.getElementById('uploadModal').classList.add('hidden'); }
+    function handleUploadDrop(e) {
       e.preventDefault();
       e.currentTarget.classList.remove('border-gov-navy','bg-blue-50/60');
-      const file = e.dataTransfer?.files?.[0];
-      if (file) parseExcelFile(file);
+      const f = e.dataTransfer?.files?.[0];
+      if (f) parseAndValidateFile(f);
+    }
+    function handleUploadSelect(e) {
+      const f = e.target.files?.[0];
+      if (f) parseAndValidateFile(f);
     }
 
-    function handleFileSelect(e) {
-      const file = e.target.files?.[0];
-      if (file) parseExcelFile(file);
-    }
-
-    function normKey(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
-    function pick(row, aliases) {
-      const keys = Object.keys(row);
-      for (const a of aliases) {
-        const k = keys.find(x => normKey(x).includes(a));
-        if (k !== undefined && row[k] !== '') return row[k];
+    function nk(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function getVal(row, keys) {
+      const rKeys = Object.keys(row);
+      for (const k of keys) {
+        const hit = rKeys.find(x => nk(x).includes(k));
+        if (hit !== undefined && row[hit] !== '') return row[hit];
       }
       return '';
     }
-    function parseSdg(v) { const m = String(v || '').match(/\d{1,2}/); const n = m ? Number(m[0]) : 1; return (n >= 1 && n <= 17) ? n : 1; }
-    function parseSt(v) {
-      const s = String(v || '').toLowerCase();
-      if (s.includes('complete')) return 'Completed';
-      if (s.includes('track')) return 'On Track';
-      if (s.includes('delay') || s.includes('risk')) return 'Delayed / At Risk';
-      if (s.includes('not started')) return 'Not Started';
-      return 'Pending Update';
-    }
 
-    function parseExcelFile(file) {
-      const errBox = document.getElementById('uploadErrorBox');
+    function parseAndValidateFile(file) {
+      const errBox = document.getElementById('uploadErrBox');
       errBox.classList.add('hidden');
       const reader = new FileReader();
       reader.onload = (evt) => {
         try {
-          if (typeof XLSX === 'undefined') throw new Error('SheetJS library did not load.');
+          if (typeof XLSX === 'undefined') throw new Error('SheetJS library not loaded.');
           const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
-          if (!rows.length) throw new Error('Uploaded sheet is empty.');
+          const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+          if (!rawRows.length) throw new Error('Uploaded file has no data rows.');
 
-          pendingUploadRows = rows.map((r, i) => {
-            const code = String(pick(r, ['code', 'id', 'sr']) || `IND-${i+1}`).trim();
-            const title = String(pick(r, ['indicator title', 'indicator', 'title', 'scheme name', 'scheme']) || '').trim();
-            if (!title) return null;
+          const validated = rawRows.map((row, idx) => {
+            const errors = [];
+            const fy = String(getVal(row, ['financial year', 'fy'])).trim();
+            const monthRaw = String(getVal(row, ['month'])).trim();
+            const month = monthRaw ? monthRaw.slice(0, 3).charAt(0).toUpperCase() + monthRaw.slice(1, 3).toLowerCase() : '';
+            const quarter = String(getVal(row, ['quarter', 'qtr'])).trim() || MONTH_TO_Q[month] || '';
+            const dept = String(getVal(row, ['department', 'dept', 'sub sector'])).trim();
+            const headCode = String(getVal(row, ['dpc head code', 'head code', 'code'])).trim() || 'UNSPECIFIED';
+            const expHead = String(getVal(row, ['expenditure head', 'exp head', 'sector'])).trim() || dept;
+            const scheme = String(getVal(row, ['scheme name', 'scheme'])).trim();
+            const sdgMatch = String(getVal(row, ['primary sdg', 'sdg'])).match(/\d{1,2}/);
+            const sdg = sdgMatch ? Number(sdgMatch[0]) : NaN;
+            const fwRaw = String(getVal(row, ['framework'])).trim().toUpperCase();
+            const framework = fwRaw === 'VM' || fwRaw.includes('VIKSIT') ? 'VM@2047' : fwRaw;
+            const indicator = String(getVal(row, ['indicator'])).trim() || 'Unspecified Indicator';
+            const alloc = parseFloat(getVal(row, ['allocation', 'alloc', 'budget']));
+            const exp = parseFloat(getVal(row, ['expenditure', 'exp', 'spent']));
+            const ach = parseFloat(getVal(row, ['achievement', 'ach', 'completion']));
+            const status = String(getVal(row, ['status'])).trim() || 'Pending Update';
+            const officer = String(getVal(row, ['nodal officer', 'officer'])).trim();
+            const notes = String(getVal(row, ['notes', 'remark', 'bottleneck'])).trim();
+
+            if (!fy) errors.push('Missing FY');
+            if (!month || !MONTHS.includes(month)) errors.push('Invalid Month');
+            if (!scheme) errors.push('Missing Scheme');
+            if (!dept) errors.push('Missing Dept');
+            if (!Number.isInteger(sdg) || sdg < 1 || sdg > 17) errors.push('SDG must be 1–17');
+            if (!VALID_FRAMEWORKS.includes(framework)) errors.push('Invalid Framework');
+            if (isNaN(alloc) || alloc < 0) errors.push('Alloc < 0 or NaN');
+            if (isNaN(exp) || exp < 0) errors.push('Exp < 0 or NaN');
+            if (isNaN(ach) || ach < 0 || ach > 100) errors.push('Ach % must be 0–100');
+
             return {
-              id: i + 1,
-              code,
-              title,
-              sdg: parseSdg(pick(r, ['primary sdg', 'sdg', 'goal'])),
-              dept: String(pick(r, ['department', 'dept', 'sub sector']) || 'General').trim(),
-              scheme: String(pick(r, ['scheme name', 'scheme', 'programme']) || title).trim(),
-              baseline: String(pick(r, ['baseline']) || 'Pending').trim(),
-              target: String(pick(r, ['target']) || 'TBD').trim(),
-              current: String(pick(r, ['current', 'actual', 'value']) || '0').trim(),
-              ach: Math.min(100, Math.max(0, parseFloat(pick(r, ['ach', 'achievement', 'completion', 'progress'])) || 0)),
-              alloc: Math.max(0, parseFloat(pick(r, ['alloc', 'budget', 'outlay'])) || 0),
-              exp: Math.max(0, parseFloat(pick(r, ['exp', 'expenditure', 'spent'])) || 0),
-              status: parseSt(pick(r, ['status'])),
-              officer: String(pick(r, ['officer', 'nodal']) || '').trim(),
-              remarks: String(pick(r, ['remark', 'bottleneck', 'note']) || '').trim()
+              rowNum: idx + 2,
+              valid: errors.length === 0,
+              errors,
+              data: { fy, quarter, month, dept, headCode, expHead, scheme, sdg, framework, indicator, alloc: alloc || 0, exp: exp || 0, ach: ach || 0, status, officer, notes }
             };
-          }).filter(Boolean);
+          });
 
-          if (!pendingUploadRows.length) throw new Error('No valid rows found with Indicator Title or Scheme column.');
-          document.getElementById('uploadPreviewSummary').textContent = `Parsed ${pendingUploadRows.length} rows from "${file.name}"`;
-          document.getElementById('uploadPreviewBody').innerHTML = pendingUploadRows.slice(0, 6).map(r => `
-            <tr>
-              <td class="py-1.5 px-2 font-bold">${r.code}</td>
-              <td class="py-1.5 px-2">${r.title}</td>
-              <td class="py-1.5 px-2">SDG ${r.sdg}</td>
-              <td class="py-1.5 px-2">${r.status}</td>
-              <td class="py-1.5 px-2 text-right">${r.ach}%</td>
+          pendingImportRows = validated.filter(v => v.valid).map(v => v.data);
+          const validCount = pendingImportRows.length;
+          const errCount = validated.length - validCount;
+
+          document.getElementById('validationSummary').innerHTML = `
+            <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[11px]">✓ ${validCount} Valid Rows</span>
+            <span class="px-2.5 py-1 rounded-full ${errCount ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'} font-bold text-[11px]">${errCount} Error Rows (skipped)</span>
+          `;
+
+          document.getElementById('validationPreviewBody').innerHTML = validated.slice(0, 30).map(v => `
+            <tr class="${v.valid ? '' : 'bg-rose-50/70'}">
+              <td class="py-1.5 px-2 font-mono text-slate-500">#${v.rowNum}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">
+                ${v.valid
+                  ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Valid</span>'
+                  : `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold" title="${v.errors.join(', ')}">Error: ${v.errors[0]}</span>`}
+              </td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${v.data.fy} ${v.data.month}</td>
+              <td class="py-1.5 px-2 font-medium">${v.data.scheme || '—'}</td>
+              <td class="py-1.5 px-2">${isNaN(v.data.sdg) ? '—' : 'SDG ' + v.data.sdg}</td>
+              <td class="py-1.5 px-2">${v.data.framework || '—'}</td>
+              <td class="py-1.5 px-2 text-right">${v.data.alloc} / ${v.data.exp}</td>
+              <td class="py-1.5 px-2 text-right">${v.data.ach}%</td>
             </tr>
           `).join('');
-          document.getElementById('uploadPreviewWrap').classList.remove('hidden');
-          document.getElementById('confirmImportBtn').disabled = false;
+
+          document.getElementById('validationSection').classList.remove('hidden');
+          document.getElementById('confirmImportBtn').disabled = validCount === 0;
         } catch (err) {
           errBox.textContent = err.message;
           errBox.classList.remove('hidden');
@@ -1200,84 +1068,67 @@
     }
 
     function confirmImport() {
-      const target = document.getElementById('uploadTarget').value;
-      const mode = document.getElementById('uploadMode').value;
-      if (!pendingUploadRows.length) return;
+      if (!pendingImportRows.length) return;
+      const mode = document.querySelector('input[name="importMode"]:checked').value;
 
-      if (target === 'schemes') {
-        const sumAlloc = pendingUploadRows.reduce((a, b) => a + b.alloc, 0);
-        const sumExp = pendingUploadRows.reduce((a, b) => a + b.exp, 0);
-        state.schemesSummary.total = pendingUploadRows.length;
-        state.schemesSummary.alloc = Math.round(sumAlloc * 100) / 100;
-        state.schemesSummary.exp = Math.round(sumExp * 100) / 100;
+      if (mode === 'replace') {
+        records = pendingImportRows.map((r, i) => ({ ...r, id: i + 1 }));
       } else {
-        if (mode === 'replace') {
-          state[target] = pendingUploadRows.map((r, i) => ({ ...r, id: i + 1 }));
-        } else {
-          pendingUploadRows.forEach(r => {
-            const idx = state[target].findIndex(x => x.code.toLowerCase() === r.code.toLowerCase() || x.title.toLowerCase() === r.title.toLowerCase());
-            if (idx !== -1) {
-              state[target][idx] = { ...state[target][idx], ...r, id: state[target][idx].id };
-            } else {
-              state[target].push({ ...r, id: state[target].length + 1 });
-            }
-          });
-        }
+        let maxId = records.reduce((m, r) => Math.max(m, r.id || 0), 0);
+        pendingImportRows.forEach(r => {
+          const idx = records.findIndex(x =>
+            x.fy === r.fy && x.month === r.month &&
+            x.scheme.toLowerCase() === r.scheme.toLowerCase() &&
+            x.framework === r.framework
+          );
+          if (idx !== -1) {
+            records[idx] = { ...records[idx], ...r, id: records[idx].id };
+          } else {
+            records.push({ ...r, id: ++maxId });
+          }
+        });
       }
 
-      state.activity.unshift({
-        ts: Date.now(),
-        fw: target === 'schemes' ? 'nif' : target,
-        title: `Excel/CSV Import (${pendingUploadRows.length} rows)`,
-        summary: `Updated ${target.toUpperCase()} dataset using ${mode.toUpperCase()} mode`,
-        officer: 'DPO / Collector Office'
-      });
-
-      saveState();
+      saveData();
+      populateFilterDropdowns();
+      applyFilters();
       closeUploadModal();
-      applyRoute();
-      showToast(`Imported ${pendingUploadRows.length} rows into ${target.toUpperCase()}!`);
+      showToast(`Imported ${pendingImportRows.length} validated rows (${mode.toUpperCase()})!`);
     }
 
     // =========================================================================
-    // 7. EXPORT CSV & RESET
+    // 11. EXPORT CSV & RESET
     // =========================================================================
-    function exportCurrentCSV() {
-      const fwKey = currentRoute === 'home' ? 'nif' : currentRoute;
-      const list = currentRoute === 'home'
-        ? ['nif','sif','abp','vm'].flatMap(k => state[k].map(x => ({ ...x, fw: k.toUpperCase() })))
-        : state[fwKey].map(x => ({ ...x, fw: fwKey.toUpperCase() }));
-
-      const headers = ['Framework', 'Code', 'Indicator Title', 'Primary SDG', 'Department', 'Linked Scheme', 'Baseline', 'Target', 'Current Value', 'Achievement %', 'Status', 'Nodal Officer', 'Remarks'];
-      const rows = list.map(i => [
-        i.fw, `"${i.code}"`, `"${(i.title||'').replace(/"/g,'""')}"`, `SDG ${i.sdg}`,
-        `"${(i.dept||'').replace(/"/g,'""')}"`, `"${(i.scheme||'').replace(/"/g,'""')}"`,
-        `"${(i.baseline||'').replace(/"/g,'""')}"`, `"${(i.target||'').replace(/"/g,'""')}"`,
-        `"${(i.current||'').replace(/"/g,'""')}"`, i.ach, `"${i.status}"`,
-        `"${(i.officer||'').replace(/"/g,'""')}"`, `"${(i.remarks||'').replace(/"/g,'""')}"`
+    function exportFilteredCSV() {
+      const headers = ['FY', 'Quarter', 'Month', 'Department', 'DPC Head Code', 'Expenditure Head', 'Scheme Name', 'Primary SDG', 'Framework', 'Indicator', 'Allocation (Rs Lakh)', 'Expenditure (Rs Lakh)', 'Achievement %', 'Status', 'Nodal Officer', 'Notes'];
+      const rows = filteredRecords.map(r => [
+        r.fy, r.quarter, r.month, `"${r.dept}"`, `"${r.headCode}"`, `"${r.expHead}"`,
+        `"${(r.scheme||'').replace(/"/g,'""')}"`, `SDG ${r.sdg}`, r.framework,
+        `"${(r.indicator||'').replace(/"/g,'""')}"`, r.alloc, r.exp, r.ach, `"${r.status}"`,
+        `"${(r.officer||'').replace(/"/g,'""')}"`, `"${(r.notes||'').replace(/"/g,'""')}"`
       ]);
       const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `Hingoli_${currentRoute.toUpperCase()}_Indicators_${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `Hingoli_Common_SDG_Filtered_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
-      showToast('CSV exported successfully!');
+      showToast('Filtered CSV exported!');
     }
 
-    function resetAllData() {
+    function resetToSampleData() {
       localStorage.removeItem(STORAGE_KEY);
-      state = makeInitialData();
-      saveState();
-      applyRoute();
-      showToast('All datasets reset to initial FY 2026–27 template.');
+      records = getSampleRecords();
+      saveData();
+      populateFilterDropdowns();
+      resetFilters();
+      showToast('Restored default FY 2025–26 & FY 2026–27 sample dataset.');
     }
 
-    // Boot
     window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      if (!location.hash) location.hash = '#/home';
-      applyRoute();
+      loadData();
+      populateFilterDropdowns();
+      applyFilters();
     });
   </script>
 </body>
